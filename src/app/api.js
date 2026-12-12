@@ -131,4 +131,10 @@ export const Api = {
   tokenDispositivo: id => api(`/dispositivos/${id}/token`),
   acessos: id => api(`/dispositivos/${id}/acessos`),
   revogarAcesso: (id, idUsuario) => api(`/dispositivos/${id}/acessos/${idUsuario}`, { metodo: "DELETE" }),
+
+  hardware: id => api(`/dispositivos/${id}/hardware`),
+  testarAlarme: (id, dados = {}) => api(`/dispositivos/${id}/alarme`, { metodo: "POST", corpo: dados }),
+  simularTelemetria: (id, dados) => api(`/dispositivos/${id}/simular/telemetria`, { metodo: "POST", corpo: dados }),
+  simularQueda: (id, idMedicamento) =>
+    api(`/dispositivos/${id}/simular/queda`, { metodo: "POST", corpo: { id_medicamento: idMedicamento } }),
 };
