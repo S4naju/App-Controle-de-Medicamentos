@@ -375,7 +375,11 @@
   color: var(--text-muted);
 }
 
-/* Ícone da marca com degradê do azul claro para o escuro */
+/* Ícone da marca igual à primeira versão do front: degradê azul para ciano */
 .cs-brand-icon-box {
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 50%, #0d4f9b 100%);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
 }
