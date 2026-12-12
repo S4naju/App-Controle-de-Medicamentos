@@ -1,6 +1,8 @@
 """Dispensador: cadastro, status e acesso compartilhado (RF05 / HU03)."""
 from datetime import datetime, timezone
 
+import uuid
+
 import bcrypt
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -8,7 +10,11 @@ from app.config import obter_configuracoes
 from app.core.security import Sessao, obter_sessao
 from app.database import conexao_confiavel
 from app.regras import esta_online, gerar_token_dispositivo
-from app.schemas.cuidado import DispositivoCriar, SenhaVinculo, VincularDispositivo
+from app.schemas.cuidado import AlarmeTeste, DispositivoCriar, SenhaVinculo, SimularQueda, VincularDispositivo
+from app.schemas.esp32 import EventoDispositivo, TelemetriaEntrada
+from app.services import hardware_service
+from app.services.eventos_service import processar_lote
+from app.services.repositorio_postgres import RepositorioPostgres
 
 router = APIRouter(prefix="/dispositivos", tags=["Dispensador"])
 
@@ -158,3 +164,100 @@ def trocar_senha(id_dispositivo: str, dados: SenhaVinculo, sessao: Sessao = Depe
             (id_dispositivo, _hash(nova)),
         )
     return {"mensagem": "Senha de vinculo atualizada."}
+
+
+# ---------------------------------------------------------------------------
+# Hardware ao vivo: sensores da camara, alarme e modo demonstracao
+# ---------------------------------------------------------------------------
+
+@router.get("/{id_dispositivo}/hardware")
+def hardware(id_dispositivo: str, sessao: Sessao = Depends(obter_sessao)):
+    """Telemetria (UV, umidade, temperatura), ultimo alarme e doses aguardando retirada."""
+    disp = _dispositivo_acessivel(sessao, id_dispositivo)
+    leitura = hardware_service.ler_telemetria(id_dispositivo)
+    contato = datetime.fromisoformat(disp["ultimo_contato"]) if disp.get("ultimo_contato") else None
+    with conexao_confiavel() as conn:
+        aguardando = conn.execute(
+            """SELECT d.id_dispensacao, d.status, d.prazo_retirada, c.numero_compartimento, m.nome AS nome_medicamento
+               FROM public.dispensacao d
+               JOIN public.abastecimento a ON a.id_abastecimento = d.id_abastecimento
+               JOIN public.compartimento c ON c.id_compartimento = a.id_compartimento
+               JOIN public.medicamento m ON m.id_medicamento = a.id_medicamento
+               WHERE c.id_dispositivo = %s AND d.status IN ('LIBERADA', 'ATRASADA')
+               ORDER BY d.data_hora_liberacao""",
+            (id_dispositivo,),
+        ).fetchall()
+    return {
+        "online": esta_online(contato, datetime.now(timezone.utc)),
+        "ultimo_contato": disp.get("ultimo_contato"),
+        "telemetria": leitura,
+        "situacao": hardware_service.avaliar_telemetria(leitura),
+        "limites": {
+            "uv_index": hardware_service.UV_LIMITE,
+            "umidade": hardware_service.UMIDADE_LIMITE,
+            "temperatura": hardware_service.TEMPERATURA_LIMITE,
+        },
+        "ultimo_alarme": hardware_service.ultimo_alarme(id_dispositivo),
+        "aguardando_retirada": aguardando,
+    }
+
+
+@router.post("/{id_dispositivo}/alarme", status_code=202)
+def testar_alarme(id_dispositivo: str, dados: AlarmeTeste, sessao: Sessao = Depends(obter_sessao)):
+    """Envia ao ESP32 o comando de tocar o buzzer e piscar o LED (entregue na proxima consulta dele)."""
+    _dispositivo_acessivel(sessao, id_dispositivo)
+    return hardware_service.enfileirar_alarme(id_dispositivo, dados.numero_compartimento, dados.motivo, sessao.nome)
+
+
+@router.post("/{id_dispositivo}/simular/telemetria")
+def simular_telemetria(id_dispositivo: str, dados: TelemetriaEntrada, sessao: Sessao = Depends(obter_sessao)):
+    """Modo demonstracao: grava uma leitura como se viesse do ESP32."""
+    _dispositivo_acessivel(sessao, id_dispositivo)
+    leitura = hardware_service.Leitura(**dados.model_dump(), origem="SIMULACAO")
+    return hardware_service.registrar_telemetria(id_dispositivo, leitura)
+
+
+SQL_DOSE_PARA_SIMULAR = """
+SELECT d.id_dispensacao, d.status
+FROM public.dispensacao d
+JOIN public.tratamento t ON t.id_tratamento = d.id_tratamento AND t.ativo
+WHERE t.id_medicamento = %s AND d.status IN ('PROGRAMADA', 'LIBERADA', 'ATRASADA')
+ORDER BY (d.status = 'PROGRAMADA'), d.data_hora_programada
+LIMIT 1
+"""
+
+
+@router.post("/{id_dispositivo}/simular/queda")
+def simular_queda(id_dispositivo: str, dados: SimularQueda, sessao: Sessao = Depends(obter_sessao)):
+    """Modo demonstracao: faz o mesmo que o ESP32 faria (libera a dose e o sensor confirma a retirada).
+
+    Usa exatamente o mesmo caminho das rotas /esp32 (procedures do banco), entao o historico,
+    o estoque e os alertas ficam iguais aos de um evento real.
+    """
+    _dispositivo_acessivel(sessao, id_dispositivo)
+    abast = (
+        sessao.db.table("abastecimento").select("id_abastecimento, compartimento!inner(id_dispositivo)")
+        .eq("id_medicamento", dados.id_medicamento).eq("ativo", True)
+        .eq("compartimento.id_dispositivo", id_dispositivo).execute().data
+    )
+    if not abast:
+        raise HTTPException(status_code=400, detail="Este medicamento nao esta em nenhuma gaveta deste dispensador.")
+
+    with conexao_confiavel(obter_configuracoes().device_db_role) as conn:
+        dose = conn.execute(SQL_DOSE_PARA_SIMULAR, (dados.id_medicamento,)).fetchone()
+        if not dose:
+            raise HTTPException(status_code=400, detail="Nao ha dose programada para este medicamento.")
+        id_disp = str(dose["id_dispensacao"])
+        eventos = []
+        if dose["status"] == "PROGRAMADA":
+            eventos.append(EventoDispositivo(chave_evento=f"SIM-{uuid.uuid4()}", tipo="LIBERACAO", id_dispensacao=id_disp))
+        eventos.append(EventoDispositivo(chave_evento=f"SIM-{uuid.uuid4()}", tipo="RETIRADA", id_dispensacao=id_disp))
+        resultados = processar_lote(RepositorioPostgres(conn), id_dispositivo, eventos)
+
+    rejeitado = next((r for r in resultados if r.resultado == "REJEITADO"), None)
+    final = resultados[-1]
+    if rejeitado:
+        raise HTTPException(status_code=400, detail=rejeitado.motivo or "Simulacao recusada.")
+    if final.status_dispensacao == "FALHA" or (len(resultados) > 1 and resultados[0].status_dispensacao == "FALHA"):
+        raise HTTPException(status_code=400, detail="Estoque insuficiente na gaveta. Reabasteca antes de simular.")
+    return {"id_dispensacao": id_disp, "resultados": [r.model_dump() for r in resultados]}

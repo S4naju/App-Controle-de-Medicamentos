@@ -64,13 +64,17 @@ def realizar_cadastro(nome: str, email: str, senha: str, nome_paciente: str | No
                    RETURNING id_usuario, nome""",
                 (resposta.user.id, nome.strip()),
             ).fetchone()
-            paciente = conn.execute(
-                "SELECT * FROM public.paciente WHERE id_usuario = %s ORDER BY data_cadastro LIMIT 1",
-                (usuario["id_usuario"],),
-            ).fetchone() or conn.execute(
-                "INSERT INTO public.paciente (id_usuario, nome) VALUES (%s, %s) RETURNING *",
-                (usuario["id_usuario"], (nome_paciente or nome).strip()),
-            ).fetchone()
+            # O paciente normalmente e cadastrado junto com o dispensador. Se o nome vier no
+            # cadastro, ja cria (uma vez so).
+            paciente = None
+            if nome_paciente and nome_paciente.strip():
+                paciente = conn.execute(
+                    "SELECT * FROM public.paciente WHERE id_usuario = %s AND nome = %s LIMIT 1",
+                    (usuario["id_usuario"], nome_paciente.strip()),
+                ).fetchone() or conn.execute(
+                    "INSERT INTO public.paciente (id_usuario, nome) VALUES (%s, %s) RETURNING *",
+                    (usuario["id_usuario"], nome_paciente.strip()),
+                ).fetchone()
     except Exception as erro:
         raise ValueError(
             "A conta foi criada no Supabase, mas o backend nao conseguiu gravar no banco. "

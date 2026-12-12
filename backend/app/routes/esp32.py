@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Query
 from app.config import obter_configuracoes
 from app.core.security import DispositivoAutenticado, obter_dispositivo
 from app.database import conexao_confiavel
-from app.schemas.esp32 import LoteEventos, ResultadoEvento
+from app.schemas.esp32 import LoteEventos, ResultadoEvento, TelemetriaEntrada
+from app.services import hardware_service
 from app.services.alertas_service import varrer_alertas
 from app.services.eventos_service import processar_lote
 from app.services.repositorio_postgres import RepositorioPostgres
@@ -71,7 +72,18 @@ def doses(
         "agora": agora,
         "doses": [{**d, "liberar_agora": d["data_hora_programada"] <= agora} for d in pendentes],
         "aguardando_retirada": aguardando,
+        # Comandos do app (ex.: TESTAR_ALARME). Cada um e entregue uma unica vez.
+        "comandos": hardware_service.retirar_comandos(disp.id_dispositivo),
     }
+
+
+@router.post("/telemetria")
+def telemetria(dados: TelemetriaEntrada, disp: DispositivoAutenticado = Depends(obter_dispositivo)):
+    """Leituras dos sensores da camara: indice UV, umidade e temperatura."""
+    with conexao_confiavel(obter_configuracoes().device_db_role) as conn:
+        _registrar_contato(conn, disp.id_dispositivo)
+    leitura = hardware_service.Leitura(**dados.model_dump(), origem="ESP32")
+    return hardware_service.registrar_telemetria(disp.id_dispositivo, leitura)
 
 
 @router.post("/eventos", response_model=list[ResultadoEvento])

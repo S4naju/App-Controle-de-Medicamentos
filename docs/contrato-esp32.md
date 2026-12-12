@@ -40,12 +40,16 @@ Também serve de heartbeat: marca o dispensador como ONLINE. Sem contato por 5 m
   ],
   "aguardando_retirada": [
     { "id_dispensacao": "a2b9...", "status": "LIBERADA", "prazo_retirada": "2026-12-14T08:30:00Z", "numero_compartimento": 1 }
+  ],
+  "comandos": [
+    { "id_comando": "9c0e...", "tipo": "TESTAR_ALARME", "numero_compartimento": 2, "motivo": "Teste pelo app" }
   ]
 }
 ```
 
 - `liberar_agora: true`: tocar buzzer/LED (RF02) e destravar o `numero_compartimento` (RF04).
 - Doses com `liberar_agora: false` vencem dentro da janela; o ESP32 pode guardá-las para funcionar se a conexão cair.
+- `comandos`: pedidos feitos no app. `TESTAR_ALARME` = tocar o buzzer e piscar o LED por alguns segundos (se vier `numero_compartimento`, piscar o LED daquela gaveta). Cada comando chega uma única vez.
 
 ## 2. Enviar eventos
 
@@ -87,7 +91,18 @@ Campo opcional `detalhe` (texto até 500 caracteres) vai junto no alerta.
 - Única por evento e **estável**: o reenvio do mesmo evento usa a mesma chave. Sugestão: `serie-contador`, com contador gravado na memória não volátil (RNF03).
 - Reenviar um evento já processado não duplica nada (RNF12).
 
-## 3. Heartbeat (opcional)
+## 3. Sensores da câmara (UV, umidade, temperatura)
+
+`POST /esp32/telemetria` a cada ~1 minuto (envie só os sensores que existirem):
+
+```json
+{ "uv_index": 0.0, "umidade": 41.5, "temperatura": 23.8 }
+```
+
+O app mostra os valores na tela do dispositivo e destaca em amarelo UV ≥ 1, umidade ≥ 60% ou temperatura ≥ 30 °C.
+As leituras ficam na memória do servidor (não vão para o banco).
+
+## 4. Heartbeat (opcional)
 
 `POST /esp32/heartbeat` → `{ "ok": true, "agora": "..." }`. Útil para acertar o relógio do ESP32. O `GET /esp32/doses` já faz o mesmo papel.
 

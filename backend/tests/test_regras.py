@@ -47,3 +47,21 @@ def test_token_do_dispositivo():
     assert not token_dispositivo_valido("CS-0002", token, "segredo")
     assert not token_dispositivo_valido("CS-0001", token, "outro-segredo")
     assert not token_dispositivo_valido("CS-0001", "", "segredo")
+
+
+def test_telemetria_e_alarme_em_memoria():
+    from app.services import hardware_service as hw
+
+    hw.limpar_tudo()
+    assert hw.avaliar_telemetria(None) == {"uv": "SEM_LEITURA", "umidade": "SEM_LEITURA", "temperatura": "SEM_LEITURA"}
+    hw.registrar_telemetria("d1", hw.Leitura(uv_index=0, umidade=70))
+    hw.registrar_telemetria("d1", hw.Leitura(temperatura=24))  # leitura parcial mantem as outras
+    leitura = hw.ler_telemetria("d1")
+    assert (leitura["uv_index"], leitura["umidade"], leitura["temperatura"]) == (0, 70, 24)
+    assert hw.avaliar_telemetria(leitura) == {"uv": "OK", "umidade": "ALERTA", "temperatura": "OK"}
+
+    hw.enfileirar_alarme("d1", 2, "teste", "Gui")
+    entregues = hw.retirar_comandos("d1")
+    assert [c["tipo"] for c in entregues] == ["TESTAR_ALARME"] and entregues[0]["entregue_em"]
+    assert hw.retirar_comandos("d1") == []  # cada comando e entregue uma vez
+    assert hw.ultimo_alarme("d1")["numero_compartimento"] == 2

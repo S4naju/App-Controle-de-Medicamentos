@@ -46,7 +46,7 @@ class DispositivoCriar(BaseModel):
     numero_serie: str = Field(min_length=3, max_length=100)
     id_paciente: str
     senha_vinculo: str = Field(min_length=6, max_length=72, description="Senha para outros cuidadores se vincularem (RF05)")
-    quantidade_compartimentos: int = Field(default=4, ge=1, le=32)
+    quantidade_compartimentos: int = Field(default=6, ge=1, le=32)
 
 
 class VincularDispositivo(BaseModel):
@@ -56,3 +56,12 @@ class VincularDispositivo(BaseModel):
 
 class SenhaVinculo(BaseModel):
     senha_vinculo: str = Field(min_length=6, max_length=72)
+
+
+class AlarmeTeste(BaseModel):
+    numero_compartimento: int | None = Field(default=None, ge=1, le=32)
+    motivo: str = Field(default="Teste pelo app", max_length=200)
+
+
+class SimularQueda(BaseModel):
+    id_medicamento: str
