@@ -31,3 +31,22 @@ def test_esp32_nao_cadastrado_e_recusado(monkeypatch):
     token = gerar_token_dispositivo("CS-1", "segredo-de-teste")
     r = cliente.post("/esp32/heartbeat", headers={"X-Device-Serial": "CS-1", "X-Device-Token": token})
     assert r.status_code == 401
+
+
+def test_cors_aceita_localhost_e_127_em_qualquer_porta():
+    for origem in ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174"):
+        r = cliente.options("/auth/register", headers={"Origin": origem, "Access-Control-Request-Method": "POST"})
+        assert r.headers.get("access-control-allow-origin") == origem
+
+
+def test_erro_inesperado_volta_como_json_com_cors(monkeypatch):
+    from app.routes import auth as rotas_auth
+
+    def explode(*a, **k):
+        raise RuntimeError("banco fora do ar")
+
+    monkeypatch.setattr(rotas_auth, "realizar_login", explode)
+    r = cliente.post("/auth/login", json={"email": "a@b.com", "senha": "x"}, headers={"Origin": "http://localhost:5173"})
+    assert r.status_code == 500
+    assert "banco fora do ar" in r.json()["detail"]
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
