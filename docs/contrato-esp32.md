@@ -1,0 +1,97 @@
+# Contrato entre o dispensador (ESP32) e a API Care Sync
+
+Este documento é para quem programa o firmware. A API é HTTP/JSON sobre HTTPS.
+
+- **URL base**: a URL publicada no Render, por exemplo `https://care-sync-api.onrender.com`.
+- **Documentação interativa**: `GET /docs` (Swagger), seção **ESP32**.
+- Todas as datas são ISO 8601 em UTC (ex.: `2026-12-14T11:00:00Z`).
+
+## Autenticação
+
+Toda requisição do ESP32 envia dois cabeçalhos:
+
+| Cabeçalho         | Valor                                                                 |
+|-------------------|-----------------------------------------------------------------------|
+| `X-Device-Serial` | Número de série cadastrado no app (ex.: `CS-0001`)                    |
+| `X-Device-Token`  | Token mostrado no app ao cadastrar o dispensador (64 caracteres hex)  |
+
+O proprietário pode ver o token de novo no app (ou em `GET /dispositivos/{id}/token`).
+Resposta `401` = série ou token inválidos.
+
+## 1. Consultar doses (a cada ~30 s)
+
+`GET /esp32/doses?janela_minutos=60`
+
+Também serve de heartbeat: marca o dispensador como ONLINE. Sem contato por 5 minutos, o app mostra OFFLINE e gera alerta.
+
+```json
+{
+  "agora": "2026-12-14T11:00:05Z",
+  "doses": [
+    {
+      "id_dispensacao": "6f1c...",
+      "data_hora_programada": "2026-12-14T11:00:00Z",
+      "quantidade_dose": 1,
+      "numero_compartimento": 2,
+      "nome_medicamento": "Losartana",
+      "dosagem": "50 mg",
+      "liberar_agora": true
+    }
+  ],
+  "aguardando_retirada": [
+    { "id_dispensacao": "a2b9...", "status": "LIBERADA", "prazo_retirada": "2026-12-14T08:30:00Z", "numero_compartimento": 1 }
+  ]
+}
+```
+
+- `liberar_agora: true`: tocar buzzer/LED (RF02) e destravar o `numero_compartimento` (RF04).
+- Doses com `liberar_agora: false` vencem dentro da janela; o ESP32 pode guardá-las para funcionar se a conexão cair.
+
+## 2. Enviar eventos
+
+`POST /esp32/eventos`
+
+```json
+{
+  "eventos": [
+    { "chave_evento": "CS-0001-000123", "tipo": "LIBERACAO", "id_dispensacao": "6f1c...", "ocorrido_em": "2026-12-14T11:00:06Z" },
+    { "chave_evento": "CS-0001-000124", "tipo": "RETIRADA",  "id_dispensacao": "6f1c...", "ocorrido_em": "2026-12-14T11:03:40Z" }
+  ]
+}
+```
+
+| `tipo`              | Quando enviar                                              | O que o servidor faz                                                     |
+|---------------------|------------------------------------------------------------|--------------------------------------------------------------------------|
+| `LIBERACAO`         | Compartimento destravado                                   | `sp_registrar_dispensacao`: baixa o estoque, status `LIBERADA`. Sem estoque: `FALHA` + alerta (RN02) |
+| `RETIRADA`          | Sensor de peso detectou a retirada (RF03)                  | `sp_confirmar_retirada_sensor`: `RETIRADA` ou `RETIRADA_COM_ATRASO`, e agenda a próxima dose |
+| `FALHA_DISPENSACAO` | O servo não conseguiu destravar                            | Status `FALHA` + alerta ao cuidador                                      |
+| `FALHA_SENSOR`      | Erro de leitura do sensor de peso (`id_dispensacao` opcional) | Alerta ao cuidador                                                   |
+
+Campo opcional `detalhe` (texto até 500 caracteres) vai junto no alerta.
+
+**Resposta**: um resultado por evento, na ordem cronológica de `ocorrido_em`:
+
+```json
+[
+  { "chave_evento": "CS-0001-000123", "resultado": "PROCESSADO", "status_dispensacao": "LIBERADA", "motivo": null },
+  { "chave_evento": "CS-0001-000124", "resultado": "PROCESSADO", "status_dispensacao": "RETIRADA", "motivo": null }
+]
+```
+
+- `PROCESSADO` ou `DUPLICADO`: o ESP32 pode apagar o evento da memória.
+- `REJEITADO`: o servidor não aceitou (ex.: dose não está programada). Ver `motivo`. Não reenviar.
+- Erro de rede ou `5xx`: manter o evento e reenviar depois (HU05).
+
+### Regras para a `chave_evento`
+
+- Única por evento e **estável**: o reenvio do mesmo evento usa a mesma chave. Sugestão: `serie-contador`, com contador gravado na memória não volátil (RNF03).
+- Reenviar um evento já processado não duplica nada (RNF12).
+
+## 3. Heartbeat (opcional)
+
+`POST /esp32/heartbeat` → `{ "ok": true, "agora": "..." }`. Útil para acertar o relógio do ESP32. O `GET /esp32/doses` já faz o mesmo papel.
+
+## Limitações conhecidas
+
+- O servidor registra a liberação e a retirada com a hora em que **recebe** o evento (as procedures usam `now()`). Eventos enviados com atraso ficam com o horário do envio; o `ocorrido_em` serve só para a ordenação.
+- A comunicação é HTTP. O documento do projeto cita MQTT (RNF01/RNF16); para esta entrega foi usado HTTPS, previsto no C4 nível 2 ("HTTPS ou MQTT").
