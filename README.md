@@ -50,9 +50,9 @@ O sistema permite o gerenciamento completo do ecossistema de medicação, contem
 - JavaScript
 
 **Back-end, Banco de Dados e Integração IoT:**
-- C# / .NET Core (API Back-end)
+- Python + FastAPI (API Back-end, pasta `backend/`)
 - PostgreSQL (Supabase)
-- MQTT (Comunicação com o microcontrolador ESP32)
+- HTTPS/JSON (comunicação com o ESP32 nesta entrega; ver `docs/contrato-esp32.md`)
 - C++ (Programação do microcontrolador ESP32)
 
 **Versionamento e Gestão:**
@@ -67,6 +67,13 @@ O projeto está estruturado nos seguintes diretórios:
 - docs/ — Documentação técnica, levantamento de requisitos e regras de negócio
 - modelos/ — Diagramas de arquitetura (C4), diagrama de classes e modelo lógico do banco de dados
 - src/ — Códigos-fonte da aplicação web/mobile (componentes, páginas e serviços)
+- backend/ — API REST em FastAPI (veja `backend/README.md`)
+
+### Como rodar
+
+- API: veja `backend/README.md`.
+- Front: copie `.env.example` para `.env`, ajuste `VITE_API_URL`, depois `npm install` e `npm run dev`.
+- Publicação (Render + Vercel): `docs/deploy.md`.
 - database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados
 - tests/ — Casos e códigos de teste da aplicação
 
