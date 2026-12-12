@@ -374,3 +374,8 @@
   border-color: var(--border);
   color: var(--text-muted);
 }
+
+/* Ícone da marca com degradê do azul claro para o escuro */
+.cs-brand-icon-box {
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 50%, #0d4f9b 100%);
+}
