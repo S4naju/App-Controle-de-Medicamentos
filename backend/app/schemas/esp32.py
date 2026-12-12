@@ -23,3 +23,9 @@ class ResultadoEvento(BaseModel):
     resultado: Literal["PROCESSADO", "DUPLICADO", "REJEITADO"]
     status_dispensacao: str | None = None
     motivo: str | None = None
+
+
+class TelemetriaEntrada(BaseModel):
+    uv_index: float | None = Field(default=None, ge=0, le=20)
+    umidade: float | None = Field(default=None, ge=0, le=100, description="Umidade relativa em %")
+    temperatura: float | None = Field(default=None, ge=-20, le=80, description="Graus Celsius")
