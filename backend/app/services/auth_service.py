@@ -37,7 +37,14 @@ def realizar_cadastro(nome: str, email: str, senha: str, nome_paciente: str | No
     try:
         resposta = cliente.auth.sign_up({"email": email, "password": senha})
     except Exception as erro:
-        raise ValueError(f"Nao foi possivel criar a conta: {erro}")
+        if "already" not in str(erro).lower():
+            raise ValueError(f"Nao foi possivel criar a conta: {erro}")
+        # A conta ja existe no Supabase Auth (ex.: um cadastro anterior parou no meio).
+        # Se a senha confere, completa o cadastro em vez de dar erro.
+        try:
+            resposta = cliente.auth.sign_in_with_password({"email": email, "password": senha})
+        except Exception:
+            raise ValueError("Este e-mail ja esta cadastrado. Use 'Entrar'.")
 
     if not resposta.user:
         raise ValueError("Nao foi possivel criar a conta.")
@@ -49,17 +56,26 @@ def realizar_cadastro(nome: str, email: str, senha: str, nome_paciente: str | No
 
     # O perfil e o primeiro paciente sao criados pelo backend confiavel: em Perfis_Previlegios.sql
     # o papel authenticated nao tem INSERT na tabela usuario. O id vem da resposta do Supabase Auth.
-    with conexao_confiavel() as conn:
-        usuario = conn.execute(
-            """INSERT INTO public.usuario (auth_user_id, nome) VALUES (%s, %s)
-               ON CONFLICT (auth_user_id) DO UPDATE SET nome = EXCLUDED.nome
-               RETURNING id_usuario, nome""",
-            (resposta.user.id, nome.strip()),
-        ).fetchone()
-        paciente = conn.execute(
-            "INSERT INTO public.paciente (id_usuario, nome) VALUES (%s, %s) RETURNING *",
-            (usuario["id_usuario"], (nome_paciente or nome).strip()),
-        ).fetchone()
+    try:
+        with conexao_confiavel() as conn:
+            usuario = conn.execute(
+                """INSERT INTO public.usuario (auth_user_id, nome) VALUES (%s, %s)
+                   ON CONFLICT (auth_user_id) DO UPDATE SET nome = EXCLUDED.nome
+                   RETURNING id_usuario, nome""",
+                (resposta.user.id, nome.strip()),
+            ).fetchone()
+            paciente = conn.execute(
+                "SELECT * FROM public.paciente WHERE id_usuario = %s ORDER BY data_cadastro LIMIT 1",
+                (usuario["id_usuario"],),
+            ).fetchone() or conn.execute(
+                "INSERT INTO public.paciente (id_usuario, nome) VALUES (%s, %s) RETURNING *",
+                (usuario["id_usuario"], (nome_paciente or nome).strip()),
+            ).fetchone()
+    except Exception as erro:
+        raise ValueError(
+            "A conta foi criada no Supabase, mas o backend nao conseguiu gravar no banco. "
+            f"Confira a DATABASE_URL no arquivo .env. Detalhe: {type(erro).__name__}: {erro}"
+        )
 
     return {
         "mensagem": "Cadastro realizado com sucesso!",

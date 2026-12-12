@@ -1,3 +1,5 @@
+import logging
+
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,10 +10,26 @@ from app.config import obter_configuracoes
 from app.routes import abastecimentos, alertas, auth, dispositivos, esp32, health, historico, medicamentos, pacientes
 
 app = FastAPI(title="Care Sync API", description="Backend do sistema Care Sync", version="1.0.0")
+logger = logging.getLogger("caresync")
+
+
+# Registrado antes do CORS para ficar "dentro" dele: assim um erro inesperado volta como JSON
+# com os cabecalhos de CORS, e o front mostra a mensagem real em vez de "nao foi possivel
+# falar com o servidor".
+@app.middleware("http")
+async def erros_inesperados(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as erro:
+        logger.exception("Erro inesperado em %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": f"Erro no servidor: {type(erro).__name__}: {erro}"})
+
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=obter_configuracoes().cors_origins,
+    # Em desenvolvimento, aceita o front em localhost ou 127.0.0.1 em qualquer porta.
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
