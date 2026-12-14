@@ -10,9 +10,25 @@ import Home from "./telas/Home";
 import Medicamentos from "./telas/Medicamentos";
 import Historico from "./telas/Historico";
 import Hardware from "./telas/Hardware";
+import PacientesDemo from "./telas/PacientesDemo";
 
 const ATUALIZAR_A_CADA_MS = 30_000;
 const CHAVE_DISPOSITIVO = "caresync.dispositivo";
+const ROTA_EXEMPLOS = "#/pacientes";
+
+// Rota simples por hash: #/pacientes abre a vitrine de pacientes de exemplo (com ou sem login).
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const mudar = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", mudar);
+    return () => window.removeEventListener("hashchange", mudar);
+  }, []);
+  return hash;
+}
+
+const abrirExemplos = () => { window.location.hash = ROTA_EXEMPLOS; };
+const fecharExemplos = () => { window.history.pushState("", document.title, window.location.pathname + window.location.search); window.dispatchEvent(new HashChangeEvent("hashchange")); };
 
 const TITULOS = {
   home: "Visão geral",
@@ -39,6 +55,7 @@ export default function App() {
   useFonteDeIcones();
   const [logado, setLogado] = useState(Boolean(lerSessao()));
   const [toast, setToast] = useState(null);
+  const hash = useHash();
 
   const avisar = useCallback((texto, tipo = "ok") => {
     setToast({ texto, tipo });
@@ -47,7 +64,10 @@ export default function App() {
 
   useEffect(() => definirAoExpirar(() => setLogado(false)), []);
 
-  if (!logado) return <Entrada aoEntrar={msg => { setLogado(true); avisar(msg); }} />;
+  if (hash === ROTA_EXEMPLOS) {
+    return <PacientesDemo voltar={fecharExemplos} textoVoltar={logado ? "Voltar ao painel" : "Voltar ao login"} />;
+  }
+  if (!logado) return <Entrada verExemplos={abrirExemplos} aoEntrar={msg => { setLogado(true); avisar(msg); }} />;
   return <Logado avisar={avisar} toast={toast} aoSair={() => { sair(); localStorage.removeItem(CHAVE_DISPOSITIVO); setLogado(false); }} />;
 }
 
@@ -176,6 +196,10 @@ function Painel({ usuario, dispositivo, paciente, dispositivos, pacientes, escol
           <BotaoMenu aba="medicines" atual={aba} ir={setAba} icone="medication" texto="Medicamentos" />
           <BotaoMenu aba="history" atual={aba} ir={setAba} icone="history" texto="Histórico" />
           <BotaoMenu aba="device" atual={aba} ir={setAba} icone="memory" texto="Dispositivo" />
+          <button type="button" onClick={abrirExemplos}>
+            <Icon name="groups" size={20} />
+            <span>Pacientes de exemplo</span>
+          </button>
         </nav>
 
         <div className="cs-sidebar-footer">

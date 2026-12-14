@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 
 from app.config import obter_configuracoes
-from app.routes import abastecimentos, alertas, auth, dispositivos, esp32, health, historico, medicamentos, pacientes
+from app.routes import abastecimentos, alertas, auth, demo, dispositivos, esp32, health, historico, medicamentos, pacientes
 
 app = FastAPI(title="Care Sync API", description="Backend do sistema Care Sync", version="1.0.0")
 logger = logging.getLogger("caresync")
@@ -35,7 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for modulo in (health, auth, pacientes, medicamentos, abastecimentos, dispositivos, historico, alertas, esp32):
+for modulo in (health, auth, demo, pacientes, medicamentos, abastecimentos, dispositivos, historico, alertas, esp32):
     app.include_router(modulo.router)
 
 
