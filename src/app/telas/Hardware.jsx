@@ -132,9 +132,9 @@ export default function Hardware({ dispositivo, paciente, medicamentos, acoes, r
             </div>
           </div>
           <div className="cs-mod-item">
-            <Icon name="scale" size={20} />
+            <Icon name="sensors" size={20} />
             <div>
-              <strong>Sensor de peso</strong>
+              <strong>Sensor de presença (IR)</strong>
               <span>{destravada ? "Aguardando retirada" : "Em espera"}</span>
             </div>
           </div>

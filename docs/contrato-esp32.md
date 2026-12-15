@@ -91,9 +91,9 @@ Também serve de heartbeat: marca o dispensador como ONLINE. Sem contato por 5 m
 | `tipo`              | Quando enviar                                              | O que o servidor faz                                                     |
 |---------------------|------------------------------------------------------------|--------------------------------------------------------------------------|
 | `LIBERACAO`         | Compartimento destravado                                   | `sp_registrar_dispensacao`: baixa o estoque, status `LIBERADA`. Sem estoque: `FALHA` + alerta (RN02) |
-| `RETIRADA`          | Sensor de peso detectou a retirada (RF03)                  | `sp_confirmar_retirada_sensor`: `RETIRADA` ou `RETIRADA_COM_ATRASO`, e agenda a próxima dose |
+| `RETIRADA`          | Sensor de presença IR viu o paciente pegar o remédio (RF03) | `sp_confirmar_retirada_sensor`: `RETIRADA` ou `RETIRADA_COM_ATRASO`, e agenda a próxima dose |
 | `FALHA_DISPENSACAO` | O servo não conseguiu destravar                            | Status `FALHA` + alerta ao cuidador                                      |
-| `FALHA_SENSOR`      | Erro de leitura do sensor de peso (`id_dispensacao` opcional) | Alerta ao cuidador                                                   |
+| `FALHA_SENSOR`      | Sensor de retirada com defeito, ex.: IR sempre bloqueado (`id_dispensacao` opcional) | Alerta ao cuidador                                                   |
 
 Campo opcional `detalhe` (texto até 500 caracteres) vai junto no alerta.
 
@@ -117,7 +117,7 @@ Campo opcional `detalhe` (texto até 500 caracteres) vai junto no alerta.
 
 ## 3. Sensores da câmara (UV, umidade, temperatura)
 
-`POST /esp32/telemetria` a cada ~1 minuto (envie só os sensores que existirem):
+`POST /esp32/telemetria` a cada ~1 minuto (envie só os sensores que existirem; o protótipo 4.0 não tem nenhum e não envia):
 
 ```json
 { "uv_index": 0.0, "umidade": 41.5, "temperatura": 23.8 }
