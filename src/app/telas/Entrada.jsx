@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { cadastrar, entrar } from "../api";
-import { Marca, Toast } from "../comum";
+import { Icon, Marca, Toast } from "../comum";
 
 // Tela de entrada: cadastro e login lado a lado (Supabase Auth via backend).
-export default function Entrada({ aoEntrar }) {
+export default function Entrada({ aoEntrar, verExemplos }) {
   const [cadastro, setCadastro] = useState({ nome: "", email: "", senha: "" });
   const [login, setLogin] = useState({ email: "", senha: "" });
   const [enviando, setEnviando] = useState(null);
@@ -103,6 +103,10 @@ export default function Entrada({ aoEntrar }) {
             </form>
           </div>
         </div>
+
+        <button type="button" className="cs-demo-link" onClick={verExemplos}>
+          <Icon name="groups" size={18} /> Ver pacientes e medicamentos de exemplo do banco
+        </button>
       </div>
     </div>
   );
