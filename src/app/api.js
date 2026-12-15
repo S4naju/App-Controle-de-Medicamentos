@@ -111,6 +111,9 @@ const q = params => {
 export const Api = {
   eu: () => api("/auth/me"),
 
+  // Pacientes de exemplo do banco (rota pública, sem login).
+  pacientesDemo: () => chamar("/demo/pacientes", { autenticado: false }),
+
   pacientes: () => api("/pacientes"),
   criarPaciente: dados => api("/pacientes", { metodo: "POST", corpo: dados }),
 
