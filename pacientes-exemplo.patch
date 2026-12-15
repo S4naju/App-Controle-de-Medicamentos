@@ -1,0 +1,456 @@
+diff --git a/backend/app/main.py b/backend/app/main.py
+index acfe79b..337228b 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
+ from postgrest.exceptions import APIError
+ 
+ from app.config import obter_configuracoes
+-from app.routes import abastecimentos, alertas, auth, dispositivos, esp32, health, historico, medicamentos, pacientes
++from app.routes import abastecimentos, alertas, auth, demo, dispositivos, esp32, health, historico, medicamentos, pacientes
+ 
+ app = FastAPI(title="Care Sync API", description="Backend do sistema Care Sync", version="1.0.0")
+ logger = logging.getLogger("caresync")
+@@ -35,7 +35,7 @@ app.add_middleware(
+     allow_headers=["*"],
+ )
+ 
+-for modulo in (health, auth, pacientes, medicamentos, abastecimentos, dispositivos, historico, alertas, esp32):
++for modulo in (health, auth, demo, pacientes, medicamentos, abastecimentos, dispositivos, historico, alertas, esp32):
+     app.include_router(modulo.router)
+ 
+ 
+diff --git a/backend/app/routes/demo.py b/backend/app/routes/demo.py
+new file mode 100644
+index 0000000..39b6a68
+--- /dev/null
++++ b/backend/app/routes/demo.py
+@@ -0,0 +1,64 @@
++"""Vitrine publica dos dados de exemplo (database/Insercao_Dados.sql).
++
++So leitura e so os pacientes de demonstracao (ids 20000000-0000-4000-8000-...), para que
++o site mostre os exemplos sem login. Dados reais de usuarios nunca passam por aqui.
++"""
++from datetime import datetime, timezone
++
++from fastapi import APIRouter
++
++from app.database import conexao_confiavel
++from app.regras import situacao_armazenamento
++
++router = APIRouter(prefix="/demo", tags=["Demonstracao"])
++
++PREFIXO_DEMO = "20000000-0000-4000-8000-%"
++
++CONSULTA_PACIENTES = """
++SELECT p.id_paciente::text, p.nome, p.data_nascimento, u.nome AS responsavel,
++       d.numero_serie,
++       COALESCE((
++         SELECT json_agg(json_build_object(
++                  'id_medicamento', m.id_medicamento,
++                  'nome', m.nome,
++                  'dosagem', m.dosagem,
++                  'instrucoes_armazenamento', m.instrucoes_armazenamento,
++                  'intervalo_minutos', t.intervalo_minutos,
++                  'quantidade_dose', t.quantidade_dose,
++                  'proxima_dose_em', t.proxima_dose_em,
++                  'numero_compartimento', c.numero_compartimento,
++                  'quantidade_atual', a.quantidade_atual,
++                  'data_limite_armazenamento', a.data_limite_armazenamento
++                ) ORDER BY m.nome)
++         FROM public.medicamento m
++         LEFT JOIN public.tratamento t ON t.id_medicamento = m.id_medicamento AND t.ativo
++         LEFT JOIN public.abastecimento a ON a.id_medicamento = m.id_medicamento AND a.ativo
++         LEFT JOIN public.compartimento c ON c.id_compartimento = a.id_compartimento
++         WHERE m.id_paciente = p.id_paciente
++       ), '[]'::json) AS medicamentos
++FROM public.paciente p
++JOIN public.usuario u ON u.id_usuario = p.id_usuario
++LEFT JOIN public.vinculo_dispositivo v ON v.id_paciente = p.id_paciente AND v.ativo
++LEFT JOIN public.dispositivo d ON d.id_dispositivo = v.id_dispositivo
++WHERE p.id_paciente::text LIKE %s
++ORDER BY p.nome
++"""
++
++
++def buscar_pacientes_demo() -> list[dict]:
++    with conexao_confiavel() as conn:
++        return conn.execute(CONSULTA_PACIENTES, (PREFIXO_DEMO,)).fetchall()
++
++
++def _montar(paciente: dict, agora: datetime) -> dict:
++    for med in paciente["medicamentos"]:
++        limite = med.get("data_limite_armazenamento")
++        med.update(situacao_armazenamento(datetime.fromisoformat(limite) if limite else None, agora))
++    return paciente
++
++
++@router.get("/pacientes")
++def listar_pacientes_demo():
++    """Pacientes de exemplo do banco com os medicamentos ligados a cada um (sem login)."""
++    agora = datetime.now(timezone.utc)
++    return [_montar(p, agora) for p in buscar_pacientes_demo()]
+diff --git a/backend/tests/test_demo.py b/backend/tests/test_demo.py
+new file mode 100644
+index 0000000..79eeda8
+--- /dev/null
++++ b/backend/tests/test_demo.py
+@@ -0,0 +1,31 @@
++"""Vitrine publica dos pacientes de exemplo."""
++from fastapi.testclient import TestClient
++
++from app.main import app
++from app.routes import demo
++
++cliente = TestClient(app)
++
++
++def test_demo_lista_pacientes_sem_login(monkeypatch):
++    monkeypatch.setattr(demo, "buscar_pacientes_demo", lambda: [{
++        "id_paciente": "20000000-0000-4000-8000-000000000001",
++        "nome": "Maria Oliveira",
++        "data_nascimento": "1949-03-07",
++        "responsavel": "Mariana Oliveira",
++        "numero_serie": "CS-00001-BR",
++        "medicamentos": [
++            {"nome": "Losartana potassica", "dosagem": "50 mg", "data_limite_armazenamento": "2000-01-01T00:00:00+00:00"},
++            {"nome": "Vitamina D", "dosagem": None, "data_limite_armazenamento": None},
++        ],
++    }])
++    r = cliente.get("/demo/pacientes")
++    assert r.status_code == 200
++    meds = r.json()[0]["medicamentos"]
++    assert meds[0]["situacao"] == "VENCIDO"
++    assert meds[1]["situacao"] == "OK"
++
++
++def test_demo_so_le_pacientes_de_exemplo():
++    assert demo.PREFIXO_DEMO == "20000000-0000-4000-8000-%"
++    assert "LIKE %s" in demo.CONSULTA_PACIENTES
+diff --git a/src/app/App.jsx b/src/app/App.jsx
+index b573eeb..412d93d 100644
+--- a/src/app/App.jsx
++++ b/src/app/App.jsx
+@@ -10,9 +10,25 @@ import Home from "./telas/Home";
+ import Medicamentos from "./telas/Medicamentos";
+ import Historico from "./telas/Historico";
+ import Hardware from "./telas/Hardware";
++import PacientesDemo from "./telas/PacientesDemo";
+ 
+ const ATUALIZAR_A_CADA_MS = 30_000;
+ const CHAVE_DISPOSITIVO = "caresync.dispositivo";
++const ROTA_EXEMPLOS = "#/pacientes";
++
++// Rota simples por hash: #/pacientes abre a vitrine de pacientes de exemplo (com ou sem login).
++function useHash() {
++  const [hash, setHash] = useState(window.location.hash);
++  useEffect(() => {
++    const mudar = () => setHash(window.location.hash);
++    window.addEventListener("hashchange", mudar);
++    return () => window.removeEventListener("hashchange", mudar);
++  }, []);
++  return hash;
++}
++
++const abrirExemplos = () => { window.location.hash = ROTA_EXEMPLOS; };
++const fecharExemplos = () => { window.history.pushState("", document.title, window.location.pathname + window.location.search); window.dispatchEvent(new HashChangeEvent("hashchange")); };
+ 
+ const TITULOS = {
+   home: "Visão geral",
+@@ -39,6 +55,7 @@ export default function App() {
+   useFonteDeIcones();
+   const [logado, setLogado] = useState(Boolean(lerSessao()));
+   const [toast, setToast] = useState(null);
++  const hash = useHash();
+ 
+   const avisar = useCallback((texto, tipo = "ok") => {
+     setToast({ texto, tipo });
+@@ -47,7 +64,10 @@ export default function App() {
+ 
+   useEffect(() => definirAoExpirar(() => setLogado(false)), []);
+ 
+-  if (!logado) return <Entrada aoEntrar={msg => { setLogado(true); avisar(msg); }} />;
++  if (hash === ROTA_EXEMPLOS) {
++    return <PacientesDemo voltar={fecharExemplos} textoVoltar={logado ? "Voltar ao painel" : "Voltar ao login"} />;
++  }
++  if (!logado) return <Entrada verExemplos={abrirExemplos} aoEntrar={msg => { setLogado(true); avisar(msg); }} />;
+   return <Logado avisar={avisar} toast={toast} aoSair={() => { sair(); localStorage.removeItem(CHAVE_DISPOSITIVO); setLogado(false); }} />;
+ }
+ 
+@@ -176,6 +196,10 @@ function Painel({ usuario, dispositivo, paciente, dispositivos, pacientes, escol
+           <BotaoMenu aba="medicines" atual={aba} ir={setAba} icone="medication" texto="Medicamentos" />
+           <BotaoMenu aba="history" atual={aba} ir={setAba} icone="history" texto="Histórico" />
+           <BotaoMenu aba="device" atual={aba} ir={setAba} icone="memory" texto="Dispositivo" />
++          <button type="button" onClick={abrirExemplos}>
++            <Icon name="groups" size={20} />
++            <span>Pacientes de exemplo</span>
++          </button>
+         </nav>
+ 
+         <div className="cs-sidebar-footer">
+diff --git a/src/app/api.js b/src/app/api.js
+index 7d6606a..c172df3 100644
+--- a/src/app/api.js
++++ b/src/app/api.js
+@@ -111,6 +111,9 @@ const q = params => {
+ export const Api = {
+   eu: () => api("/auth/me"),
+ 
++  // Pacientes de exemplo do banco (rota pública, sem login).
++  pacientesDemo: () => chamar("/demo/pacientes", { autenticado: false }),
++
+   pacientes: () => api("/pacientes"),
+   criarPaciente: dados => api("/pacientes", { metodo: "POST", corpo: dados }),
+ 
+diff --git a/src/app/extra.css b/src/app/extra.css
+index b20a6c8..2f8f757 100644
+--- a/src/app/extra.css
++++ b/src/app/extra.css
+@@ -383,3 +383,103 @@
+   background: linear-gradient(135deg, #2563eb, #0ea5e9);
+   box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+ }
++
++/* Vitrine de pacientes de exemplo */
++.cs-demo-busca {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  background: var(--surface);
++  border: 1px solid var(--border);
++  border-radius: 12px;
++  padding: 10px 14px;
++  margin-bottom: 20px;
++  max-width: 420px;
++  color: var(--text-muted);
++}
++.cs-demo-busca input {
++  border: none;
++  outline: none;
++  flex: 1;
++  background: transparent;
++  font-size: 14px;
++  color: var(--text-dark);
++}
++.cs-demo-card {
++  gap: 12px;
++  cursor: default;
++}
++.cs-demo-head {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++}
++.cs-demo-head strong {
++  display: block;
++  font-size: 16px;
++}
++.cs-demo-head small,
++.cs-demo-resp {
++  font-size: 12px;
++  color: var(--text-muted);
++}
++.cs-demo-resp {
++  display: flex;
++  align-items: center;
++  gap: 5px;
++}
++.cs-demo-meds {
++  list-style: none;
++  display: flex;
++  flex-direction: column;
++  gap: 10px;
++  border-top: 1px solid var(--border);
++  padding-top: 12px;
++}
++.cs-demo-meds li {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  gap: 6px;
++  background: var(--bg-page);
++  border-radius: 12px;
++  padding: 12px;
++}
++.cs-demo-med-top {
++  display: flex;
++  align-items: center;
++  gap: 6px;
++  color: var(--primary);
++  width: 100%;
++}
++.cs-demo-med-top strong {
++  color: var(--text-dark);
++  font-size: 14px;
++}
++.cs-demo-dose {
++  margin-left: auto;
++  font-size: 12px;
++  font-weight: 700;
++  background: var(--primary-soft);
++  color: var(--primary);
++  padding: 3px 8px;
++  border-radius: 6px;
++}
++.cs-demo-med-info {
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++  font-size: 12px;
++  color: var(--text-muted);
++}
++.cs-demo-link {
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  margin-top: 22px;
++  background: none;
++  border: none;
++  color: var(--primary);
++  font-weight: 700;
++  font-size: 14px;
++}
+diff --git a/src/app/telas/Entrada.jsx b/src/app/telas/Entrada.jsx
+index 77810d8..e868436 100644
+--- a/src/app/telas/Entrada.jsx
++++ b/src/app/telas/Entrada.jsx
+@@ -1,9 +1,9 @@
+ import { useState } from "react";
+ import { cadastrar, entrar } from "../api";
+-import { Marca, Toast } from "../comum";
++import { Icon, Marca, Toast } from "../comum";
+ 
+ // Tela de entrada: cadastro e login lado a lado (Supabase Auth via backend).
+-export default function Entrada({ aoEntrar }) {
++export default function Entrada({ aoEntrar, verExemplos }) {
+   const [cadastro, setCadastro] = useState({ nome: "", email: "", senha: "" });
+   const [login, setLogin] = useState({ email: "", senha: "" });
+   const [enviando, setEnviando] = useState(null);
+@@ -103,6 +103,10 @@ export default function Entrada({ aoEntrar }) {
+             </form>
+           </div>
+         </div>
++
++        <button type="button" className="cs-demo-link" onClick={verExemplos}>
++          <Icon name="groups" size={18} /> Ver pacientes e medicamentos de exemplo do banco
++        </button>
+       </div>
+     </div>
+   );
+diff --git a/src/app/telas/PacientesDemo.jsx b/src/app/telas/PacientesDemo.jsx
+new file mode 100644
+index 0000000..d617bb3
+--- /dev/null
++++ b/src/app/telas/PacientesDemo.jsx
+@@ -0,0 +1,111 @@
++import { useEffect, useState } from "react";
++import { Api } from "../api";
++import { Icon, Marca, dataHora, idade, iniciais, intervaloTexto } from "../comum";
++
++const COR_SITUACAO = { OK: "green", ATENCAO: "amber", VENCIDO: "danger" };
++const TEXTO_SITUACAO = { OK: "Dentro do prazo", ATENCAO: "Vence em menos de 1 dia", VENCIDO: "Prazo vencido" };
++
++// Vitrine pública: pacientes de exemplo do banco e os medicamentos de cada um (sem login).
++export default function PacientesDemo({ voltar, textoVoltar = "Voltar" }) {
++  const [pacientes, setPacientes] = useState(null);
++  const [erro, setErro] = useState(null);
++  const [busca, setBusca] = useState("");
++
++  useEffect(() => {
++    Api.pacientesDemo().then(setPacientes).catch(e => setErro(e.message));
++  }, []);
++
++  const termo = busca.trim().toLowerCase();
++  const filtrados = (pacientes || []).filter(
++    p => !termo || p.nome.toLowerCase().includes(termo) || p.medicamentos.some(m => m.nome.toLowerCase().includes(termo))
++  );
++  const totalMeds = (pacientes || []).reduce((s, p) => s + p.medicamentos.length, 0);
++
++  return (
++    <div className="cs-entry-page">
++      <div className="cs-entry-container">
++        <div className="cs-auth-topbar">
++          <Marca subtitulo="Sistema Inteligente de Controle de Medicação" />
++          <button type="button" className="cs-back-link" onClick={voltar}>
++            <Icon name="arrow_back" size={16} /> {textoVoltar}
++          </button>
++        </div>
++
++        <div className="cs-entry-title-block">
++          <span className="cs-kicker">DADOS DE EXEMPLO DO BANCO</span>
++          <h2>Pacientes e medicamentos</h2>
++          <p>
++            {pacientes
++              ? `${pacientes.length} pacientes e ${totalMeds} medicamentos cadastrados no banco de demonstração.`
++              : "Carregando os pacientes do banco..."}
++          </p>
++        </div>
++
++        {pacientes?.length > 0 && (
++          <div className="cs-demo-busca">
++            <Icon name="search" size={18} />
++            <input placeholder="Buscar paciente ou medicamento" value={busca} onChange={e => setBusca(e.target.value)} />
++          </div>
++        )}
++
++        {erro && <p className="cs-empty">Não foi possível carregar os pacientes: {erro}</p>}
++        {pacientes && !filtrados.length && <p className="cs-empty">Nenhum paciente encontrado.</p>}
++
++        <div className="cs-devices-grid">
++          {filtrados.map(p => (
++            <CartaoPaciente key={p.id_paciente} paciente={p} />
++          ))}
++        </div>
++      </div>
++    </div>
++  );
++}
++
++function CartaoPaciente({ paciente }) {
++  const anos = idade(paciente.data_nascimento);
++  return (
++    <article className="cs-device-select-card cs-demo-card">
++      <div className="cs-demo-head">
++        <span className="cs-patient-avatar">{iniciais(paciente.nome)}</span>
++        <div>
++          <strong>{paciente.nome}</strong>
++          <small>
++            {anos !== null ? `${anos} anos` : "Idade não informada"}
++            {paciente.numero_serie ? ` • ${paciente.numero_serie}` : ""}
++          </small>
++        </div>
++      </div>
++      <p className="cs-demo-resp">
++        <Icon name="person" size={15} /> Responsável: {paciente.responsavel}
++      </p>
++
++      <ul className="cs-demo-meds">
++        {paciente.medicamentos.map(m => (
++          <li key={m.id_medicamento}>
++            <div className="cs-demo-med-top">
++              <Icon name="medication" size={18} />
++              <strong>{m.nome}</strong>
++              {m.dosagem && <span className="cs-demo-dose">{m.dosagem}</span>}
++            </div>
++            <div className="cs-demo-med-info">
++              {m.intervalo_minutos ? (
++                <span>{intervaloTexto(m.intervalo_minutos)} • {m.quantidade_dose} comp.</span>
++              ) : (
++                <span>Tratamento encerrado</span>
++              )}
++              {m.numero_compartimento && <span>Gaveta #{m.numero_compartimento} • {m.quantidade_atual} no estoque</span>}
++              {m.proxima_dose_em && m.intervalo_minutos && <span>Próxima dose: {dataHora(m.proxima_dose_em)}</span>}
++            </div>
++            {m.data_limite_armazenamento && (
++              <span className={`cs-status-pill ${COR_SITUACAO[m.situacao] || "green"}`}>
++                {TEXTO_SITUACAO[m.situacao] || m.situacao}
++                {m.situacao !== "VENCIDO" && m.dias_restantes !== null ? ` • faltam ${m.dias_restantes} dias` : ""}
++              </span>
++            )}
++          </li>
++        ))}
++        {!paciente.medicamentos.length && <li className="cs-empty">Sem medicamentos cadastrados.</li>}
++      </ul>
++    </article>
++  );
++}
