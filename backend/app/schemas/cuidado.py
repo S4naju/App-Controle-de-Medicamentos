@@ -1,6 +1,8 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.regras import normalizar_mac
 
 
 class PacienteCriar(BaseModel):
@@ -43,15 +45,25 @@ class ReceitaAtualizar(BaseModel):
 
 
 class DispositivoCriar(BaseModel):
-    numero_serie: str = Field(min_length=3, max_length=100)
+    mac_address: str = Field(min_length=12, max_length=17, description="MAC do ESP32 (AA:BB:CC:DD:EE:FF)")
     id_paciente: str
     senha_vinculo: str = Field(min_length=6, max_length=72, description="Senha para outros cuidadores se vincularem (RF05)")
     quantidade_compartimentos: int = Field(default=6, ge=1, le=32)
 
+    @field_validator("mac_address")
+    @classmethod
+    def _mac_valido(cls, valor: str) -> str:
+        return normalizar_mac(valor)
+
 
 class VincularDispositivo(BaseModel):
-    numero_serie: str
+    mac_address: str
     senha_vinculo: str
+
+    @field_validator("mac_address")
+    @classmethod
+    def _mac_valido(cls, valor: str) -> str:
+        return normalizar_mac(valor)
 
 
 class SenhaVinculo(BaseModel):

@@ -39,11 +39,12 @@ FROM generate_series(1,20) AS g
 ON CONFLICT (id_paciente) DO NOTHING;
 
 -- 3. DISPOSITIVO (20)
-INSERT INTO public.dispositivo (id_dispositivo, id_usuario, numero_serie, status_conexao, ultimo_contato, data_instalacao)
+INSERT INTO public.dispositivo (id_dispositivo, id_usuario, mac_address, ultimo_ip, status_conexao, ultimo_contato, data_instalacao)
 SELECT
   ('30000000-0000-4000-8000-' || lpad(g::text,12,'0'))::uuid,
   ('10000000-0000-4000-8000-' || lpad(g::text,12,'0'))::uuid,
-  'CS-' || to_char(g, 'FM00000') || '-BR',
+  '24:6F:28:00:00:' || upper(lpad(to_hex(g), 2, '0')),
+  '192.168.0.' || (100 + g),
   CASE WHEN g % 4 = 0 THEN 'OFFLINE' ELSE 'ONLINE' END,
   CASE WHEN g % 4 = 0 THEN now() - interval '2 days' ELSE now() - (g * 7 || ' minutes')::interval END,
   now() - (g * 5 || ' days')::interval

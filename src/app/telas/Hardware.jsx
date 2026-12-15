@@ -105,8 +105,11 @@ export default function Hardware({ dispositivo, paciente, medicamentos, acoes, r
         <div className="cs-hw-top">
           <div className="cs-hw-chip-icon"><Icon name="memory" size={28} /></div>
           <div>
-            <h4>Dispensador {dispositivo.numero_serie}</h4>
-            <span>Microcontrolador ESP32 • Paciente: {paciente?.nome} • último contato {dataHora(ultimoContato)}</span>
+            <h4>Dispensador {dispositivo.mac_address}</h4>
+            <span>
+              Microcontrolador ESP32 • Paciente: {paciente?.nome} • último contato {dataHora(ultimoContato)}
+              {dispositivo.ultimo_ip ? ` • último IP ${dispositivo.ultimo_ip}` : ""}
+            </span>
           </div>
           <span className={`cs-status-pill ${online ? "green" : "danger"}`}>
             {online ? "Conectado" : "Offline"}
@@ -280,7 +283,7 @@ export default function Hardware({ dispositivo, paciente, medicamentos, acoes, r
         {dispositivo.proprietario && (
           <>
             <p className="cs-form-hint">
-              Grave no firmware o número de série <strong>{dispositivo.numero_serie}</strong> e o token do dispositivo.
+              Este dispensador é o ESP32 de MAC <strong>{dispositivo.mac_address}</strong>. Grave no firmware o token abaixo.
             </p>
             {token ? (
               <code className="cs-token-box">{token}</code>
@@ -292,7 +295,7 @@ export default function Hardware({ dispositivo, paciente, medicamentos, acoes, r
           </>
         )}
         <p className="cs-form-hint">
-          Outros cuidadores entram com o número de série e a senha de vínculo, na tela de escolha do dispensador.
+          Outros cuidadores veem este dispensador na lista de disponíveis, logo após o login, e entram com um clique.
         </p>
         <div className="cs-hw-state-list">
           {acessos.filter(a => a.ativo).map(a => (

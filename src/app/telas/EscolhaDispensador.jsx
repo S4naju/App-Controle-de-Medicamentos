@@ -1,17 +1,38 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Api } from "../api";
 import { Icon, Marca, Toast, dataHora, idade, iniciais } from "../comum";
 
 // Tela essencial do fluxo: cada dispensador pertence a um paciente.
 export default function EscolhaDispensador({ usuario, dispositivos, pacientes, aoEscolher, aoSair, recarregar, toast, avisar }) {
-  const [modal, setModal] = useState(null); // "cadastrar" | "vincular"
+  const [modal, setModal] = useState(null); // "cadastrar"
   const [busca, setBusca] = useState("");
+  const [disponiveis, setDisponiveis] = useState([]);
+  const [entrando, setEntrando] = useState(null);
+
+  // Dispensadores já cadastrados por outros cuidadores: aparecem direto, sem MAC nem senha.
+  useEffect(() => {
+    Api.dispositivosDisponiveis().then(setDisponiveis).catch(err => avisar(err.message, "erro"));
+  }, [dispositivos, avisar]);
+
+  async function entrar(dev) {
+    if (entrando) return;
+    setEntrando(dev.id_dispositivo);
+    try {
+      await Api.entrarDispositivo(dev.id_dispositivo);
+      aoEscolher(dev);
+    } catch (err) {
+      avisar(err.message, "erro");
+      setEntrando(null);
+    }
+  }
 
   const pacientePorId = Object.fromEntries(pacientes.map(p => [p.id_paciente, p]));
   const lista = dispositivos.filter(d => {
     const nome = pacientePorId[d.id_paciente]?.nome || "";
-    return `${nome} ${d.numero_serie}`.toLowerCase().includes(busca.toLowerCase());
+    return `${nome} ${d.mac_address}`.toLowerCase().includes(busca.toLowerCase());
   });
+  const listaDisponiveis = disponiveis.filter(d =>
+    `${d.nome_paciente || ""} ${d.responsavel || ""} ${d.mac_address}`.toLowerCase().includes(busca.toLowerCase()));
 
   return (
     <div className="cs-entry-page">
@@ -31,10 +52,10 @@ export default function EscolhaDispensador({ usuario, dispositivos, pacientes, a
           <p>Escolha qual dispositivo CareSync você deseja gerenciar e veja a qual paciente ele pertence.</p>
         </div>
 
-        {dispositivos.length > 5 && (
+        {dispositivos.length + disponiveis.length > 5 && (
           <div className="cs-search-box">
             <Icon name="search" size={19} />
-            <input placeholder="Buscar por paciente ou número de série" value={busca} onChange={e => setBusca(e.target.value)} />
+            <input placeholder="Buscar por paciente ou MAC" value={busca} onChange={e => setBusca(e.target.value)} />
           </div>
         )}
 
@@ -71,7 +92,7 @@ export default function EscolhaDispensador({ usuario, dispositivos, pacientes, a
                 <div className="cs-dev-meta-footer">
                   <div className="dev-id-tag">
                     <Icon name="memory" size={15} />
-                    <span>{dev.numero_serie}</span>
+                    <span>{dev.mac_address}</span>
                   </div>
                   <div className="dev-bat-tag">
                     <Icon name="grid_view" size={15} />
@@ -91,22 +112,67 @@ export default function EscolhaDispensador({ usuario, dispositivos, pacientes, a
           <div className="cs-device-select-card cs-add-card" onClick={() => setModal("cadastrar")} role="button" tabIndex={0}>
             <Icon name="add_circle" size={34} />
             <h3>Cadastrar novo dispensador</h3>
-            <p>Informe o número de série e o paciente que vai usar o aparelho.</p>
-          </div>
-          <div className="cs-device-select-card cs-add-card" onClick={() => setModal("vincular")} role="button" tabIndex={0}>
-            <Icon name="link" size={34} />
-            <h3>Entrar em um dispensador existente</h3>
-            <p>Use o número de série e a senha de vínculo passada pelo responsável.</p>
+            <p>Ligue o ESP32, escolha o aparelho e o paciente que vai usá-lo.</p>
           </div>
         </div>
+
+        {listaDisponiveis.length > 0 && (
+          <>
+            <div className="cs-entry-title-block cs-disponiveis-title">
+              <span className="cs-kicker">DISPENSADORES DISPONÍVEIS</span>
+              <h2>Outros dispensadores cadastrados</h2>
+              <p>Clique em um deles para acompanhar o paciente junto com o responsável.</p>
+            </div>
+            <div className="cs-devices-grid">
+              {listaDisponiveis.map(dev => (
+                <div key={dev.id_dispositivo} className={`cs-device-select-card ${!dev.online ? "offline" : ""}`}
+                  onClick={() => entrar(dev)} role="button" tabIndex={0}
+                  onKeyDown={e => e.key === "Enter" && entrar(dev)}>
+                  <div className="cs-dev-card-top">
+                    <div className="cs-dev-hw-icon">
+                      <Icon name="developer_board" size={26} />
+                    </div>
+                    <span className={`cs-dev-status ${dev.online ? "online" : "offline"}`}>
+                      <span className="dot"></span>
+                      {dev.online ? "Online • Wi-Fi" : "Offline"}
+                    </span>
+                  </div>
+
+                  <div className="cs-dev-owner-box">
+                    <span className="owner-label">PACIENTE</span>
+                    <div className="cs-patient-line">
+                      <span className="cs-patient-avatar">{iniciais(dev.nome_paciente || "")}</span>
+                      <h3>{dev.nome_paciente || "Paciente não informado"}</h3>
+                    </div>
+                    <span className="owner-sub">Responsável: {dev.responsavel || "não informado"}</span>
+                  </div>
+
+                  <div className="cs-dev-meta-footer">
+                    <div className="dev-id-tag">
+                      <Icon name="memory" size={15} />
+                      <span>{dev.mac_address}</span>
+                    </div>
+                    <div className="dev-bat-tag">
+                      <Icon name="grid_view" size={15} />
+                      <span>{dev.gavetas} gavetas</span>
+                    </div>
+                  </div>
+                  <small className="cs-dev-last">Último contato: {dataHora(dev.ultimo_contato)}</small>
+
+                  <button type="button" className="cs-dev-enter-btn" disabled={entrando === dev.id_dispositivo}>
+                    <span>{entrando === dev.id_dispositivo ? "Entrando..." : "Entrar neste dispensador"}</span>
+                    <Icon name="login" size={18} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {modal === "cadastrar" && (
         <ModalCadastrar pacientes={pacientes} dispositivos={dispositivos} avisar={avisar}
           fechar={() => setModal(null)} recarregar={recarregar} aoEscolher={aoEscolher} />
-      )}
-      {modal === "vincular" && (
-        <ModalVincular avisar={avisar} fechar={() => setModal(null)} recarregar={recarregar} />
       )}
     </div>
   );
@@ -119,13 +185,23 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
     id_paciente: livres[0]?.id_paciente || "novo",
     nome_paciente: "",
     data_nascimento: "",
-    numero_serie: "",
+    mac_address: "",
     senha_vinculo: "",
     quantidade_compartimentos: 6,
   });
   const [criado, setCriado] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [detectados, setDetectados] = useState([]);
   const campo = nome => ({ value: form[nome], onChange: e => setForm({ ...form, [nome]: e.target.value }) });
+
+  // ESP32 ligados que se anunciaram e ainda não têm cadastro. Atualiza a cada 5 segundos.
+  useEffect(() => {
+    if (criado) return undefined;
+    const buscar = () => Api.dispositivosDetectados().then(setDetectados).catch(() => {});
+    buscar();
+    const timer = setInterval(buscar, 5000);
+    return () => clearInterval(timer);
+  }, [criado]);
 
   async function enviar(e) {
     e.preventDefault();
@@ -140,7 +216,7 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
         idPaciente = p.id_paciente;
       }
       const d = await Api.cadastrarDispositivo({
-        numero_serie: form.numero_serie.trim(),
+        mac_address: form.mac_address.trim(),
         id_paciente: idPaciente,
         senha_vinculo: form.senha_vinculo,
         quantidade_compartimentos: Number(form.quantidade_compartimentos),
@@ -165,7 +241,7 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
         {criado ? (
           <div className="cs-modal-form">
             <p className="cs-form-hint">
-              Grave no firmware do ESP32 o número de série <strong>{criado.numero_serie}</strong> e o token abaixo.
+              O ESP32 de MAC <strong>{criado.mac_address}</strong> está cadastrado. Grave no firmware o token abaixo.
               Você pode ver o token de novo na aba Dispositivo.
             </p>
             <code className="cs-token-box">{criado.token_dispositivo}</code>
@@ -196,10 +272,39 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
                 </label>
               </div>
             )}
+            <div className="cs-detectados">
+              <span className="cs-detectados-titulo">ESP32 ligados perto de você</span>
+              {detectados.length === 0 ? (
+                <p className="cs-form-hint">
+                  Nenhum aparelho novo encontrado. Ligue o ESP32 no Wi-Fi e aguarde alguns segundos, ou digite o MAC abaixo.
+                </p>
+              ) : (
+                <div className="cs-detectados-lista">
+                  {detectados.map(d => (
+                    <button
+                      type="button"
+                      key={d.mac_address}
+                      className={`cs-detectado ${form.mac_address === d.mac_address ? "ativo" : ""}`}
+                      onClick={() => setForm({ ...form, mac_address: d.mac_address })}
+                    >
+                      <Icon name="memory" size={16} />
+                      <span>{d.mac_address}</span>
+                      {d.ultimo_ip && <small>IP {d.ultimo_ip}</small>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="cs-modal-grid">
               <label>
-                Número de série
-                <input required minLength={3} placeholder="Ex: CS-0001" {...campo("numero_serie")} />
+                MAC do ESP32
+                <input
+                  required
+                  pattern="([0-9A-Fa-f]{2}[:\-]?){5}[0-9A-Fa-f]{2}"
+                  title="Formato AA:BB:CC:DD:EE:FF"
+                  placeholder="Ex: A4:CF:12:3B:9E:01"
+                  {...campo("mac_address")}
+                />
               </label>
               <label>
                 Quantidade de gavetas
@@ -218,53 +323,6 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
             </div>
           </form>
         )}
-      </div>
-    </div>
-  );
-}
-
-function ModalVincular({ avisar, fechar, recarregar }) {
-  const [form, setForm] = useState({ numero_serie: "", senha_vinculo: "" });
-  const [enviando, setEnviando] = useState(false);
-
-  async function enviar(e) {
-    e.preventDefault();
-    setEnviando(true);
-    try {
-      await Api.vincularDispositivo({ numero_serie: form.numero_serie.trim(), senha_vinculo: form.senha_vinculo });
-      await recarregar();
-      avisar("Dispensador vinculado! Ele já aparece na lista.");
-      fechar();
-    } catch (err) {
-      avisar(err.message, "erro");
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <div className="cs-modal-overlay">
-      <div className="cs-modal-card">
-        <div className="cs-modal-header">
-          <h3>Entrar em um dispensador existente</h3>
-          <button type="button" className="cs-icon-close" onClick={fechar}><Icon name="close" size={20} /></button>
-        </div>
-        <form onSubmit={enviar} className="cs-modal-form">
-          <label>
-            Número de série
-            <input required placeholder="Ex: CS-0001" value={form.numero_serie}
-              onChange={e => setForm({ ...form, numero_serie: e.target.value })} />
-          </label>
-          <label>
-            Senha de vínculo
-            <input type="password" required value={form.senha_vinculo}
-              onChange={e => setForm({ ...form, senha_vinculo: e.target.value })} />
-          </label>
-          <div className="cs-modal-actions">
-            <button type="button" className="cs-btn-secondary" onClick={fechar}>Cancelar</button>
-            <button type="submit" className="cs-primary-btn" disabled={enviando}>{enviando ? "Vinculando..." : "Vincular"}</button>
-          </div>
-        </form>
       </div>
     </div>
   );

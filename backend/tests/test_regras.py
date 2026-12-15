@@ -4,6 +4,8 @@ from app.regras import (
     data_limite_armazenamento,
     esta_online,
     gerar_token_dispositivo,
+    mac_para_topico,
+    normalizar_mac,
     situacao_armazenamento,
     token_dispositivo_valido,
 )
@@ -41,12 +43,29 @@ def test_online_offline():
 
 
 def test_token_do_dispositivo():
-    token = gerar_token_dispositivo("CS-0001", "segredo")
-    assert token_dispositivo_valido("CS-0001", token, "segredo")
-    assert token_dispositivo_valido("CS-0001", token.upper(), "segredo")
-    assert not token_dispositivo_valido("CS-0002", token, "segredo")
-    assert not token_dispositivo_valido("CS-0001", token, "outro-segredo")
-    assert not token_dispositivo_valido("CS-0001", "", "segredo")
+    mac = "A4:CF:12:3B:9E:01"
+    token = gerar_token_dispositivo(mac, "segredo")
+    assert token_dispositivo_valido(mac, token, "segredo")
+    assert token_dispositivo_valido("a4cf123b9e01", token, "segredo")  # mesmo MAC em outro formato
+    assert token_dispositivo_valido(mac, token.upper(), "segredo")
+    assert not token_dispositivo_valido("A4:CF:12:3B:9E:02", token, "segredo")
+    assert not token_dispositivo_valido(mac, token, "outro-segredo")
+    assert not token_dispositivo_valido(mac, "", "segredo")
+    assert not token_dispositivo_valido("CS-0001", token, "segredo")  # nao e MAC
+
+
+def test_normalizar_mac_aceita_formatos_comuns():
+    for valor in ("a4:cf:12:3b:9e:01", "A4-CF-12-3B-9E-01", "a4cf123b9e01", " A4:CF:12:3B:9E:01 "):
+        assert normalizar_mac(valor) == "A4:CF:12:3B:9E:01"
+    assert mac_para_topico("a4:cf:12:3b:9e:01") == "A4CF123B9E01"
+
+
+def test_normalizar_mac_recusa_valor_invalido():
+    import pytest
+    for valor in ("", "CS-0001", "A4:CF:12:3B:9E", "G4:CF:12:3B:9E:01"):
+        with pytest.raises(ValueError):
+            normalizar_mac(valor)
+
 
 
 def test_telemetria_e_alarme_em_memoria():

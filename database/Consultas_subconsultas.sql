@@ -11,7 +11,7 @@ WHERE nome ILIKE '%met%' -- buscar em qualquer posição %
 ORDER BY nome;
 
 -- 3. listar dispositivos que estao offline
-SELECT numero_serie, status_conexao, ultimo_contato
+SELECT mac_address, ultimo_ip, status_conexao, ultimo_contato
 FROM public.dispositivo
 WHERE status_conexao = 'OFFLINE'
 ORDER BY ultimo_contato;

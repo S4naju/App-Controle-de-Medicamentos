@@ -23,3 +23,11 @@ services:
         value: caresync_dispositivo
       - key: CORS_ORIGINS
         sync: false
+      - key: MQTT_HOST
+        sync: false
+      - key: MQTT_PORT
+        value: "8883"
+      - key: MQTT_USER
+        sync: false
+      - key: MQTT_PASSWORD
+        sync: false

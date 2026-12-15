@@ -6,17 +6,41 @@ Este documento é para quem programa o firmware. A API é HTTP/JSON sobre HTTPS.
 - **Documentação interativa**: `GET /docs` (Swagger), seção **ESP32**.
 - Todas as datas são ISO 8601 em UTC (ex.: `2026-12-14T11:00:00Z`).
 
-## Autenticação
+## Identificação: o MAC do ESP32
+
+O dispensador é reconhecido pelo **MAC address do ESP32** (`WiFi.macAddress()`), que vem de fábrica
+e não muda. O IP não serve como identificação porque o roteador pode trocá-lo (DHCP) e, visto da
+internet, todos os aparelhos da mesma casa têm o mesmo IP público. O IP é enviado só como
+informação, no anúncio.
+
+A API aceita o MAC em qualquer formato comum (`A4:CF:12:3B:9E:01`, `a4-cf-12-3b-9e-01`,
+`a4cf123b9e01`) e guarda sempre como `AA:BB:CC:DD:EE:FF`.
+
+## 0. Anúncio ao ligar (sem token)
+
+`POST /esp32/anuncio`
+
+```json
+{ "mac": "A4:CF:12:3B:9E:01", "ip": "192.168.0.15" }
+```
+
+O ESP32 manda isso ao conectar no Wi-Fi. Se o aparelho ainda não estiver cadastrado, ele aparece
+na tela de cadastro do app (lista "ESP32 ligados perto de você") durante 10 minutos. Se já estiver
+cadastrado, o app atualiza o "último IP".
+
+Resposta: `{ "mac_address": "A4:CF:12:3B:9E:01", "cadastrado": false }`
+
+## Autenticação (todas as outras rotas)
 
 Toda requisição do ESP32 envia dois cabeçalhos:
 
-| Cabeçalho         | Valor                                                                 |
-|-------------------|-----------------------------------------------------------------------|
-| `X-Device-Serial` | Número de série cadastrado no app (ex.: `CS-0001`)                    |
-| `X-Device-Token`  | Token mostrado no app ao cadastrar o dispensador (64 caracteres hex)  |
+| Cabeçalho        | Valor                                                                 |
+|------------------|-----------------------------------------------------------------------|
+| `X-Device-Mac`   | MAC do ESP32 (ex.: `A4:CF:12:3B:9E:01`)                               |
+| `X-Device-Token` | Token mostrado no app ao cadastrar o dispensador (64 caracteres hex)  |
 
 O proprietário pode ver o token de novo no app (ou em `GET /dispositivos/{id}/token`).
-Resposta `401` = série ou token inválidos.
+Resposta `401` = MAC ou token inválidos.
 
 ## 1. Consultar doses (a cada ~30 s)
 
@@ -58,8 +82,8 @@ Também serve de heartbeat: marca o dispensador como ONLINE. Sem contato por 5 m
 ```json
 {
   "eventos": [
-    { "chave_evento": "CS-0001-000123", "tipo": "LIBERACAO", "id_dispensacao": "6f1c...", "ocorrido_em": "2026-12-14T11:00:06Z" },
-    { "chave_evento": "CS-0001-000124", "tipo": "RETIRADA",  "id_dispensacao": "6f1c...", "ocorrido_em": "2026-12-14T11:03:40Z" }
+    { "chave_evento": "A4CF123B9E01-000123", "tipo": "LIBERACAO", "id_dispensacao": "6f1c...", "ocorrido_em": "2026-12-14T11:00:06Z" },
+    { "chave_evento": "A4CF123B9E01-000124", "tipo": "RETIRADA",  "id_dispensacao": "6f1c...", "ocorrido_em": "2026-12-14T11:03:40Z" }
   ]
 }
 ```
@@ -77,8 +101,8 @@ Campo opcional `detalhe` (texto até 500 caracteres) vai junto no alerta.
 
 ```json
 [
-  { "chave_evento": "CS-0001-000123", "resultado": "PROCESSADO", "status_dispensacao": "LIBERADA", "motivo": null },
-  { "chave_evento": "CS-0001-000124", "resultado": "PROCESSADO", "status_dispensacao": "RETIRADA", "motivo": null }
+  { "chave_evento": "A4CF123B9E01-000123", "resultado": "PROCESSADO", "status_dispensacao": "LIBERADA", "motivo": null },
+  { "chave_evento": "A4CF123B9E01-000124", "resultado": "PROCESSADO", "status_dispensacao": "RETIRADA", "motivo": null }
 ]
 ```
 
@@ -88,7 +112,7 @@ Campo opcional `detalhe` (texto até 500 caracteres) vai junto no alerta.
 
 ### Regras para a `chave_evento`
 
-- Única por evento e **estável**: o reenvio do mesmo evento usa a mesma chave. Sugestão: `serie-contador`, com contador gravado na memória não volátil (RNF03).
+- Única por evento e **estável**: o reenvio do mesmo evento usa a mesma chave. Sugestão: `MAC-contador` (ex.: `A4CF123B9E01-000123`), com contador gravado na memória não volátil (RNF03).
 - Reenviar um evento já processado não duplica nada (RNF12).
 
 ## 3. Sensores da câmara (UV, umidade, temperatura)
@@ -109,4 +133,4 @@ As leituras ficam na memória do servidor (não vão para o banco).
 ## Limitações conhecidas
 
 - O servidor registra a liberação e a retirada com a hora em que **recebe** o evento (as procedures usam `now()`). Eventos enviados com atraso ficam com o horário do envio; o `ocorrido_em` serve só para a ordenação.
-- A comunicação é HTTP. O documento do projeto cita MQTT (RNF01/RNF16); para esta entrega foi usado HTTPS, previsto no C4 nível 2 ("HTTPS ou MQTT").
+- Além do HTTP, as mesmas operações funcionam por MQTT (RNF01/RNF16). Tópicos e passo a passo em `docs/integracao-mqtt-esp32.md`.

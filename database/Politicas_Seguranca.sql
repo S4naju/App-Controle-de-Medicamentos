@@ -307,6 +307,9 @@ CREATE POLICY alerta_visualizacao_delete ON public.alerta_visualizacao
 -- O trecho abaixo impede o acesso direto dos papeis anon e authenticated.
 ALTER TABLE public.credencial_dispositivo ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.credencial_dispositivo FROM anon, authenticated;
+-- Aparelhos detectados: so o backend confiavel le e grava.
+ALTER TABLE public.dispositivo_detectado ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.dispositivo_detectado FROM anon, authenticated;
 
 
 -- 08. TRIGGERS E FUNCOES DE INTEGRIDADE / TITULARIDADE
@@ -368,7 +371,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.alerta_visualizacao TO authentica
 --     id_dispositivo e PK/FK em credencial_dispositivo.
 -- FK: relacionamentos entre usuarios, pacientes, dispositivos,
 --     compartimentos, medicamentos, tratamentos, dispensacoes e alertas.
--- UNIQUE: auth_user_id; numero_serie; dispositivo+numero_compartimento;
+-- UNIQUE: auth_user_id; mac_address; dispositivo+numero_compartimento;
 --     usuario+dispositivo em acesso_dispositivo; chaves de idempotencia;
 --     indices parciais de vinculos/abastecimentos ativos.
 -- CHECK: status de dispositivo, numero de compartimento positivo,

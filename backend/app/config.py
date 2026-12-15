@@ -17,6 +17,13 @@ class Configuracoes:
     device_token_secret: str
     device_db_role: str | None
     cors_origins: list[str]
+    # MQTT (opcional). Sem MQTT_HOST a ponte nao liga e o ESP32 usa so HTTP.
+    mqtt_host: str | None = None
+    mqtt_port: int = 8883
+    mqtt_user: str | None = None
+    mqtt_password: str | None = None
+    mqtt_tls: bool = True
+    mqtt_client_id: str = "caresync-backend"
 
 
 def _obrigatoria(nome: str) -> str:
@@ -37,4 +44,10 @@ def obter_configuracoes() -> Configuracoes:
         device_token_secret=_obrigatoria("DEVICE_TOKEN_SECRET"),
         device_db_role=os.getenv("DEVICE_DB_ROLE") or None,
         cors_origins=[o.strip() for o in origens.split(",") if o.strip()],
+        mqtt_host=os.getenv("MQTT_HOST") or None,
+        mqtt_port=int(os.getenv("MQTT_PORT", "8883")),
+        mqtt_user=os.getenv("MQTT_USER") or None,
+        mqtt_password=os.getenv("MQTT_PASSWORD") or None,
+        mqtt_tls=os.getenv("MQTT_TLS", "true").strip().lower() not in {"0", "false", "nao", "no"},
+        mqtt_client_id=os.getenv("MQTT_CLIENT_ID") or "caresync-backend",
     )
