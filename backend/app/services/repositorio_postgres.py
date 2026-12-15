@@ -73,6 +73,6 @@ class RepositorioPostgres:
                 dispensacao["id_usuario"] if dispensacao else dono["id_usuario"],
                 dispensacao["id_dispensacao"] if dispensacao else None,
                 dispensacao["id_abastecimento"] if dispensacao else None,
-                "Falha no sensor de peso do dispensador." + (f" Detalhe: {detalhe}" if detalhe else ""),
+                "Falha no sensor de retirada (presenca IR) do dispensador." + (f" Detalhe: {detalhe}" if detalhe else ""),
             ),
         )

@@ -187,7 +187,7 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
     data_nascimento: "",
     mac_address: "",
     senha_vinculo: "",
-    quantidade_compartimentos: 6,
+    quantidade_compartimentos: 2,
   });
   const [criado, setCriado] = useState(null);
   const [enviando, setEnviando] = useState(false);

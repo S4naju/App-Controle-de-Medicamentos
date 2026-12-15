@@ -1,16 +1,25 @@
 /*
-  Care Sync - firmware do dispensador (ESP32) falando MQTT com o backend.
+  Care Sync - firmware do dispensador (ESP32), prototipo 4.0 ligado ao backend por MQTT.
   Contrato dos topicos: docs/integracao-mqtt-esp32.md
 
+  Hardware do prototipo 4.0:
+    2 gavetas com servo (pinos 13 e 14), sensor de presenca IR no copo (pino 27),
+    2 botoes (18 e 19), LED de espera (25), LED de notificacao (26) e buzzer (23).
+    Pinos e ajustes ficam no config.h.
+
   Bibliotecas (Arduino IDE > Gerenciar bibliotecas):
-    PubSubClient (Nick O'Leary), ArduinoJson 7 (Benoit Blanchon), ESP32Servo (Kevin Harrington),
-    HX711 Arduino Library (Bogdan Necula), DHT sensor library (Adafruit)
+    PubSubClient (Nick O'Leary), ArduinoJson 7 (Benoit Blanchon), ESP32Servo (Kevin Harrington)
   Placa: "ESP32 Dev Module" (pacote esp32 da Espressif).
 
-  O que ja esta pronto: Wi-Fi, relogio (NTP), MQTT com TLS e last will, pedido de doses a cada 30 s,
-  liberacao do compartimento, fila de eventos gravada na flash com reenvio ate o servidor confirmar,
-  deteccao de retirada pelo peso, telemetria e comando TESTAR_ALARME.
-  Procure por "TODO" para o que depende da montagem fisica.
+  Comportamento:
+    - Dose do app com liberar_agora -> LED de notificacao + buzzer continuo + abre a gaveta por 4 s
+      + evento LIBERACAO.
+    - Sensor IR: depois de ficar livre, 3 leituras seguidas com presenca = paciente pegou o remedio
+      -> desliga o alerta + evento RETIRADA.
+    - Botao 1 / botao 2: abre a gaveta 1 / 2 na hora e liga o alerta, como no prototipo.
+      E uma abertura manual: nao gera evento no servidor (nao baixa estoque).
+    - Sem internet: libera pelo horario guardado da ultima lista de doses.
+    - Fila de eventos gravada na flash, reenviada ate o servidor confirmar.
 */
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -18,8 +27,6 @@
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <ESP32Servo.h>
-#include <HX711.h>
-#include <DHT.h>
 #include <time.h>
 
 #include "config.h"
@@ -28,13 +35,11 @@
 WiFiClientSecure rede;
 PubSubClient mqtt(rede);
 Preferences nvs;
-HX711 balanca;
-DHT dht(PINO_DHT, DHT22);
 Servo servos[NUM_COMPARTIMENTOS];
 
 void tratarComando(JsonObject c);  // definida mais abaixo
 
-// MAC do ESP32 so com os 12 digitos (ex.: A4CF123B9E01). E a identidade do dispensador:
+// MAC do ESP32 so com os 12 digitos (ex.: B8BB115B2960). E a identidade do dispensador:
 // vai nos topicos MQTT e o backend reconhece o aparelho por ele. Preenchido no setup().
 String macId;
 
@@ -74,15 +79,6 @@ time_t isoParaEpoch(const char* s) {
     t += (*fuso == '+') ? -off : off;
   }
   return t;
-}
-
-void bip(int ms) { digitalWrite(PINO_BUZZER, HIGH); delay(ms); digitalWrite(PINO_BUZZER, LOW); }
-
-void alarme(int vezes) {  // RF02: aviso sonoro e visual
-  for (int i = 0; i < vezes; i++) {
-    digitalWrite(PINO_LED, HIGH); bip(200);
-    digitalWrite(PINO_LED, LOW); delay(200);
-  }
 }
 
 // ======================================================================
@@ -143,7 +139,7 @@ void novoEvento(const char* tipo, const char* idDispensacao, const char* detalhe
   enviarFila();
 }
 
-// Resposta do servidor em caresync/SERIE/eventos/resultado
+// Resposta do servidor em caresync/MAC/eventos/resultado
 void tratarResultadoEventos(JsonArray resultados) {
   bool mudou = false;
   for (JsonObject r : resultados) {
@@ -159,13 +155,108 @@ void tratarResultadoEventos(JsonArray resultados) {
 }
 
 // ======================================================================
-// Copo de coleta + sensor de peso (RF03)
+// Botoes (com debounce), como no prototipo 4.0
+// ======================================================================
+struct Botao {
+  byte pino;
+  int estado;
+  int ultimaLeitura;
+  unsigned long ultimoDebounce;
+};
+
+Botao botoes[2] = {
+  {BOTAO1, HIGH, HIGH, 0},
+  {BOTAO2, HIGH, HIGH, 0}
+};
+const unsigned long tempoDebounce = 50;
+
+// Retorna true uma unica vez quando o botao e pressionado
+bool botaoPressionado(Botao &b) {
+  bool pressionado = false;
+  int leitura = digitalRead(b.pino);
+
+  if (leitura != b.ultimaLeitura) {
+    b.ultimoDebounce = millis();
+  }
+
+  if ((millis() - b.ultimoDebounce) > tempoDebounce && leitura != b.estado) {
+    b.estado = leitura;
+    pressionado = (b.estado == LOW);
+  }
+
+  b.ultimaLeitura = leitura;
+  return pressionado;
+}
+
+// ======================================================================
+// Gavetas (servos). Abrem e voltam sozinhas depois de TEMPO_ABERTO_MS, sem travar o loop.
+// ======================================================================
+bool servoAcionado[NUM_COMPARTIMENTOS] = {false};
+unsigned long inicioServo[NUM_COMPARTIMENTOS] = {0};
+
+// TODO: se tiver chave de fim de curso na gaveta, retorne false quando nao abrir.
+bool abrirCompartimento(int numero) {
+  if (numero < 1 || numero > NUM_COMPARTIMENTOS) return false;
+  int i = numero - 1;
+  servos[i].write(SERVO_ABERTO);
+  servoAcionado[i] = true;
+  inicioServo[i] = millis();
+  Serial.printf("Gaveta %d aberta\n", numero);
+  return true;
+}
+
+void fecharGavetasNoTempo() {
+  for (int i = 0; i < NUM_COMPARTIMENTOS; i++) {
+    if (servoAcionado[i] && (millis() - inicioServo[i] >= TEMPO_ABERTO_MS)) {
+      servos[i].write(SERVO_FECHADO);
+      servoAcionado[i] = false;
+    }
+  }
+}
+
+// ======================================================================
+// Alerta (RF02): LED de notificacao + buzzer continuo ate o sensor IR ver o paciente
+// ======================================================================
+bool alertaAtivo = false;
+bool sensorArmado = false;   // so vale presenca depois do sensor ficar livre
+int contadorPresenca = 0;
+unsigned long alertaDesde = 0;
+bool falhaSensorAvisada = false;
+
+void ligarAlerta(bool comSom) {
+  alertaAtivo = true;
+  sensorArmado = false;
+  contadorPresenca = 0;
+  alertaDesde = millis();
+  falhaSensorAvisada = false;
+  digitalWrite(LED_ESPERA, LOW);
+  digitalWrite(LED, HIGH);
+  if (comSom) tone(BUZINA, FREQ_BUZINA);  // continua ate detectar presenca
+}
+
+void desligarAlerta() {
+  alertaAtivo = false;
+  contadorPresenca = 0;
+  noTone(BUZINA);
+  digitalWrite(LED, LOW);
+  digitalWrite(LED_ESPERA, HIGH);
+}
+
+// Comando TESTAR_ALARME do app: 6 bipes curtos piscando o LED, depois volta ao estado anterior.
+void testarAlarme() {
+  for (int i = 0; i < 6; i++) {
+    digitalWrite(LED, HIGH); tone(BUZINA, FREQ_BUZINA); delay(200);
+    digitalWrite(LED, LOW);  noTone(BUZINA);            delay(200);
+  }
+  if (alertaAtivo) ligarAlerta(true);
+}
+
+// ======================================================================
+// Copo de coleta + sensor de presenca IR (RF03)
 // ======================================================================
 const int MAX_COPO = 8;
 String noCopo[MAX_COPO];  // id_dispensacao liberados e ainda nao retirados
 int qtdCopo = 0;
-bool copoComPeso = false;
-unsigned long copoVazioDesde = 0;
 
 void adicionarNoCopo(const String& id) {
   for (int i = 0; i < qtdCopo; i++) if (noCopo[i] == id) return;
@@ -173,29 +264,30 @@ void adicionarNoCopo(const String& id) {
 }
 
 void verificarRetirada() {
-  static unsigned long ultimaLeitura = 0, ultimaLeituraOk = 0, ultimaFalha = 0;
-  if (millis() - ultimaLeitura < 250) return;
+  static unsigned long ultimaLeitura = 0;
+  if (!alertaAtivo || millis() - ultimaLeitura < 50) return;
   ultimaLeitura = millis();
-  if (!balanca.is_ready()) {
-    // O HX711 fica "ocupado" entre conversoes; so e falha se passar 5 s sem nenhuma leitura.
-    if (millis() - ultimaLeituraOk > 5000UL && (ultimaFalha == 0 || millis() - ultimaFalha > 600000UL)) {  // no maximo 1 alerta a cada 10 min
-      novoEvento("FALHA_SENSOR", qtdCopo ? noCopo[0].c_str() : nullptr, "HX711 sem leitura");
-      ultimaFalha = millis();
+
+  bool presenca = (digitalRead(SENSOR_IR) == IR_ATIVO);
+  if (!presenca) {
+    sensorArmado = true;
+    contadorPresenca = 0;
+    return;
+  }
+  if (!sensorArmado) {
+    // Sensor nunca ficou livre: algo tapando ou sensor com defeito. Avisa uma vez por alerta.
+    if (!falhaSensorAvisada && qtdCopo > 0 && millis() - alertaDesde > 60000UL) {
+      novoEvento("FALHA_SENSOR", noCopo[0].c_str(), "Sensor IR sempre com presenca (bloqueado ou com defeito)");
+      falhaSensorAvisada = true;
     }
     return;
   }
-  ultimaLeituraOk = millis();
-  float peso = balanca.get_units(3);
-  if (peso >= LIMIAR_PESO_G) { copoComPeso = true; copoVazioDesde = 0; return; }
-  // Copo vazio: so conta como retirada se o remedio chegou a cair no copo e ficou vazio por 2 s.
-  if (!copoComPeso || qtdCopo == 0) return;
-  if (copoVazioDesde == 0) { copoVazioDesde = millis(); return; }
-  if (millis() - copoVazioDesde < 2000) return;
+  if (++contadorPresenca < LEITURAS_PRESENCA) return;
+
+  Serial.println("PRESENCA DETECTADA! Aguardando novo acionamento...");
   for (int i = 0; i < qtdCopo; i++) novoEvento("RETIRADA", noCopo[i].c_str());
   qtdCopo = 0;
-  copoComPeso = false;
-  copoVazioDesde = 0;
-  digitalWrite(PINO_LED, LOW);
+  desligarAlerta();
 }
 
 // ======================================================================
@@ -210,27 +302,18 @@ bool foiLiberada(const String& id) {
   return false;
 }
 
-// TODO: se tiver chave de fim de curso ou sensor na gaveta, retorne false quando nao abrir.
-bool abrirCompartimento(int numero) {
-  if (numero < 1 || numero > NUM_COMPARTIMENTOS) return false;
-  Servo& s = servos[numero - 1];
-  s.write(SERVO_ABERTO);
-  delay(TEMPO_ABERTO_MS);
-  s.write(SERVO_FECHADO);
-  return true;
-}
-
 void liberarDose(const String& id, int compartimento) {
   if (foiLiberada(id)) return;
   jaLiberadas[posLiberadas] = id;
   posLiberadas = (posLiberadas + 1) % MAX_LIBERADAS;
-  alarme(5);
   if (abrirCompartimento(compartimento)) {
-    novoEvento("LIBERACAO", id.c_str());
+    ligarAlerta(true);
     adicionarNoCopo(id);
-    digitalWrite(PINO_LED, HIGH);  // fica aceso ate a retirada
+    novoEvento("LIBERACAO", id.c_str());
+    Serial.printf("NOTIFICACAO ATIVADA! Gaveta %d\n", compartimento);
   } else {
-    novoEvento("FALHA_DISPENSACAO", id.c_str(), "Compartimento nao abriu");
+    novoEvento("FALHA_DISPENSACAO", id.c_str(),
+               compartimento > NUM_COMPARTIMENTOS ? "Gaveta nao existe neste dispensador" : "Compartimento nao abriu");
   }
 }
 
@@ -250,11 +333,19 @@ void tratarDoses(JsonDocument& doc) {
     if (d["liberar_agora"] | false) liberarDose(id, comp);
     else if (qtdDoses < MAX_DOSES) doses[qtdDoses++] = {id, comp, isoParaEpoch(d["data_hora_programada"] | "")};
   }
-  // Depois de reiniciar, o servidor lembra o que ainda esta no copo.
+  // Depois de reiniciar, o servidor lembra o que ainda esta no copo: acende o LED (sem buzzer)
+  // e volta a esperar o sensor IR.
+  bool restaurou = false;
   for (JsonObject a : doc["aguardando_retirada"].as<JsonArray>()) {
     const char* id = a["id_dispensacao"] | "";
-    if (*id && !filaTemRetirada(id)) adicionarNoCopo(String(id));
+    if (*id && !filaTemRetirada(id) && !foiLiberada(String(id))) {
+      adicionarNoCopo(String(id));
+      jaLiberadas[posLiberadas] = id;
+      posLiberadas = (posLiberadas + 1) % MAX_LIBERADAS;
+      restaurou = true;
+    }
   }
+  if (restaurou && !alertaAtivo) ligarAlerta(false);
   for (JsonObject c : doc["comandos"].as<JsonArray>()) tratarComando(c);
 }
 
@@ -271,9 +362,7 @@ void liberarDosesSemInternet() {
 // ======================================================================
 void tratarComando(JsonObject c) {
   const char* tipo = c["tipo"] | "";
-  if (strcmp(tipo, "TESTAR_ALARME") == 0) {
-    alarme(6);  // TODO: se tiver um LED por gaveta, pisque o de c["numero_compartimento"]
-  }
+  if (strcmp(tipo, "TESTAR_ALARME") == 0) testarAlarme();  // o prototipo tem um LED so, para as 2 gavetas
 }
 
 // ======================================================================
@@ -330,38 +419,34 @@ void conectarMqtt() {
 }
 
 // ======================================================================
-// Telemetria (UV, umidade, temperatura)
-// ======================================================================
-void enviarTelemetria() {
-  JsonDocument doc;
-  doc["token"] = DISP_TOKEN;
-  float u = dht.readHumidity(), t = dht.readTemperature();
-  if (!isnan(u)) doc["umidade"] = u;
-  if (!isnan(t)) doc["temperatura"] = t;
-  // TODO: conversao depende do sensor. GUVA-S12SD: indice UV ~= tensao(V) / 0.1
-  float tensao = analogReadMilliVolts(PINO_UV) / 1000.0f;
-  doc["uv_index"] = tensao / 0.1f;
-  String s;
-  serializeJson(doc, s);
-  mqtt.publish(topico("telemetria").c_str(), s.c_str());
-}
-
-// ======================================================================
 void setup() {
   Serial.begin(115200);
-  pinMode(PINO_BUZZER, OUTPUT);
-  pinMode(PINO_LED, OUTPUT);
-  for (int i = 0; i < NUM_COMPARTIMENTOS; i++) { servos[i].attach(PINOS_SERVO[i]); servos[i].write(SERVO_FECHADO); }
-  balanca.begin(PINO_HX711_DT, PINO_HX711_SCK);
-  balanca.set_scale(ESCALA_HX711);
-  balanca.tare();  // ligue com o copo vazio
-  dht.begin();
+
+  // Servos nos timers 2 e 3, deixando o timer 0 livre para o buzzer
+  ESP32PWM::allocateTimer(2);
+  ESP32PWM::allocateTimer(3);
+
+  pinMode(BOTAO1, INPUT_PULLUP);
+  pinMode(BOTAO2, INPUT_PULLUP);
+  pinMode(SENSOR_IR, INPUT);
+  pinMode(LED_ESPERA, OUTPUT);
+  pinMode(LED, OUTPUT);
+  pinMode(BUZINA, OUTPUT);
+
+  for (int i = 0; i < NUM_COMPARTIMENTOS; i++) {
+    servos[i].setPeriodHertz(50);
+    servos[i].attach(PINOS_SERVO[i], PULSO_MIN, PULSO_MAX);
+    servos[i].write(SERVO_FECHADO);
+  }
+
+  digitalWrite(LED_ESPERA, HIGH);
+  digitalWrite(LED, LOW);
 
   nvs.begin("caresync", false);
   carregarFila();
 
   WiFi.mode(WIFI_STA);
-  macId = WiFi.macAddress();  // "A4:CF:12:3B:9E:01"
+  macId = WiFi.macAddress();  // "B8:BB:11:5B:29:60"
   macId.replace(":", "");
   Serial.println("MAC deste dispensador: " + WiFi.macAddress());
   WiFi.begin(WIFI_SSID, WIFI_SENHA);
@@ -375,10 +460,12 @@ void setup() {
   mqtt.setBufferSize(4096);           // o padrao (256 bytes) nao cabe a resposta de doses
   mqtt.setKeepAlive(30);
   mqtt.setCallback(aoReceber);
+
+  Serial.println("Sistema iniciado! Aguardando dose ou botao...");
 }
 
 void loop() {
-  static unsigned long ultimoPedido = 0, ultimaTelemetria = 0;
+  static unsigned long ultimoPedido = 0;
   static unsigned long ultimaReconexaoWifi = 0;
   if (WiFi.status() != WL_CONNECTED && millis() - ultimaReconexaoWifi > 10000UL) {
     WiFi.reconnect();
@@ -389,9 +476,19 @@ void loop() {
 
   if (mqtt.connected()) {
     if (millis() - ultimoPedido > 30000UL) { pedirDoses(); ultimoPedido = millis(); }
-    if (millis() - ultimaTelemetria > 60000UL) { enviarTelemetria(); ultimaTelemetria = millis(); }
     if (fila.as<JsonArray>().size() > 0 && millis() - ultimoEnvioFila > 15000UL) enviarFila();  // reenvio
   }
+
+  // Cada botao abre a sua gaveta na hora (abertura manual, nao vai para o servidor)
+  for (int i = 0; i < 2 && i < NUM_COMPARTIMENTOS; i++) {
+    if (botaoPressionado(botoes[i])) {
+      abrirCompartimento(i + 1);
+      ligarAlerta(true);
+      Serial.printf("NOTIFICACAO ATIVADA! Botao %d\n", i + 1);
+    }
+  }
+
+  fecharGavetasNoTempo();
   verificarRetirada();
   liberarDosesSemInternet();
 }

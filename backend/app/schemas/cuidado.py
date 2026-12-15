@@ -48,7 +48,7 @@ class DispositivoCriar(BaseModel):
     mac_address: str = Field(min_length=12, max_length=17, description="MAC do ESP32 (AA:BB:CC:DD:EE:FF)")
     id_paciente: str
     senha_vinculo: str = Field(min_length=6, max_length=72, description="Senha para outros cuidadores se vincularem (RF05)")
-    quantidade_compartimentos: int = Field(default=6, ge=1, le=32)
+    quantidade_compartimentos: int = Field(default=2, ge=1, le=32)
 
     @field_validator("mac_address")
     @classmethod
