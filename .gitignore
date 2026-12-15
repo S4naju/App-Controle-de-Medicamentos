@@ -7,3 +7,6 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+
+# Firmware: credenciais do ESP32
+firmware/care_sync_esp32/config.h

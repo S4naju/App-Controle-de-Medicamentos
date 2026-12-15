@@ -202,6 +202,15 @@
   max-width: 240px;
 }
 
+/* Dispensadores de outros cuidadores, listados após o login */
+.cs-disponiveis-title {
+  margin-top: 40px;
+}
+
+.cs-disponiveis-title h2 {
+  font-size: 21px;
+}
+
 /* Seletor de paciente no topo */
 .cs-topbar-left {
   display: flex;
@@ -483,3 +492,15 @@
   font-weight: 700;
   font-size: 14px;
 }
+
+/* Cadastro: ESP32 detectados pela rede */
+.cs-detectados { display: flex; flex-direction: column; gap: 8px; }
+.cs-detectados-titulo { font-size: 13px; font-weight: 600; }
+.cs-detectados-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-detectado {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid #d0d7de; background: #fff; font: inherit;
+}
+.cs-detectado small { opacity: .65; }
+.cs-detectado.ativo { border-color: #2563eb; background: #eff6ff; }

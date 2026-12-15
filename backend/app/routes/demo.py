@@ -16,7 +16,7 @@ PREFIXO_DEMO = "20000000-0000-4000-8000-%"
 
 CONSULTA_PACIENTES = """
 SELECT p.id_paciente::text, p.nome, p.data_nascimento, u.nome AS responsavel,
-       d.numero_serie,
+       d.mac_address,
        COALESCE((
          SELECT json_agg(json_build_object(
                   'id_medicamento', m.id_medicamento,

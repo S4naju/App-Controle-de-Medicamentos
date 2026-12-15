@@ -71,7 +71,7 @@ function CartaoPaciente({ paciente }) {
           <strong>{paciente.nome}</strong>
           <small>
             {anos !== null ? `${anos} anos` : "Idade não informada"}
-            {paciente.numero_serie ? ` • ${paciente.numero_serie}` : ""}
+            {paciente.mac_address ? ` • ${paciente.mac_address}` : ""}
           </small>
         </div>
       </div>

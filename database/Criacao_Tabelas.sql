@@ -24,7 +24,11 @@ CREATE TABLE public.paciente (
 CREATE TABLE public.dispositivo (
   id_dispositivo uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   id_usuario uuid NOT NULL REFERENCES public.usuario(id_usuario) ON DELETE CASCADE,
-  numero_serie varchar(100) NOT NULL UNIQUE,
+  -- O dispensador e identificado pelo MAC do ESP32 (fixo de fabrica), no formato AA:BB:CC:DD:EE:FF.
+  mac_address varchar(17) NOT NULL UNIQUE
+    CHECK (mac_address ~ '^([0-9A-F]{2}:){5}[0-9A-F]{2}$'),
+  -- Ultimo IP informado pelo ESP32 no anuncio. So informativo: muda com o DHCP do roteador.
+  ultimo_ip varchar(45),
   status_conexao varchar(12) NOT NULL DEFAULT 'OFFLINE'
     CHECK (status_conexao IN ('ONLINE','OFFLINE')),
   ultimo_contato timestamptz,
@@ -195,6 +199,16 @@ CREATE TABLE public.credencial_dispositivo (
   atualizada_em timestamptz NOT NULL DEFAULT now()
 );
 REVOKE ALL ON TABLE public.credencial_dispositivo FROM anon, authenticated;
+
+-- ESP32 que se anunciaram (MQTT caresync/MAC/anuncio ou POST /esp32/anuncio).
+-- O app usa esta lista para mostrar os aparelhos novos na hora do cadastro.
+CREATE TABLE public.dispositivo_detectado (
+  mac_address varchar(17) PRIMARY KEY
+    CHECK (mac_address ~ '^([0-9A-F]{2}:){5}[0-9A-F]{2}$'),
+  ultimo_ip varchar(45),
+  visto_em timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON TABLE public.dispositivo_detectado FROM anon, authenticated;
 
 CREATE TABLE public.acesso_dispositivo (
   id_acesso uuid PRIMARY KEY DEFAULT gen_random_uuid(),

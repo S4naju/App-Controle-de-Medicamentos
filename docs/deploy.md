@@ -36,6 +36,9 @@ Salve (o Render reinicia sozinho).
 ## 4. Supabase
 
 - Authentication → Providers → Email → **Confirm email** desligado (já feito).
+- **Banco que já existia antes da troca para MAC:** abra o SQL Editor e rode uma vez
+  `database/Migracao_MAC.sql`. Ele renomeia `numero_serie` para `mac_address`, cria `ultimo_ip` e a
+  tabela `dispositivo_detectado`. Banco criado do zero com `Criacao_Tabelas.sql` não precisa.
 
 ## 5. ESP32
 

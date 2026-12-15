@@ -53,10 +53,10 @@ SQL_OFFLINE = """
 WITH caidos AS (
   UPDATE public.dispositivo SET status_conexao = 'OFFLINE'
   WHERE status_conexao = 'ONLINE' AND (ultimo_contato IS NULL OR ultimo_contato < now() - %(limite)s)
-  RETURNING id_usuario, numero_serie
+  RETURNING id_usuario, mac_address
 )
 INSERT INTO public.alerta (id_usuario, tipo, mensagem)
-SELECT id_usuario, 'DISPOSITIVO_OFFLINE', 'O dispensador ' || numero_serie || ' esta sem conexao.'
+SELECT id_usuario, 'DISPOSITIVO_OFFLINE', 'O dispensador ' || mac_address || ' esta sem conexao.'
 FROM caidos
 """
 

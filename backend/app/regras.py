@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import math
+import re
 from datetime import datetime, timedelta
 
 # Limite de referencia do projeto: medicamento fora do blister por no maximo 7 dias.
@@ -35,11 +36,34 @@ def esta_online(ultimo_contato: datetime | None, agora: datetime) -> bool:
     return ultimo_contato is not None and agora - ultimo_contato <= LIMITE_OFFLINE
 
 
-def gerar_token_dispositivo(numero_serie: str, segredo: str) -> str:
-    """Token do ESP32 derivado do numero de serie (HMAC-SHA256). Nao precisa ser guardado no banco."""
-    return hmac.new(segredo.encode(), numero_serie.strip().encode(), hashlib.sha256).hexdigest()
+_HEX_MAC = re.compile(r"^[0-9A-F]{12}$")
 
 
-def token_dispositivo_valido(numero_serie: str, token: str, segredo: str) -> bool:
-    esperado = gerar_token_dispositivo(numero_serie, segredo)
+def normalizar_mac(valor: str) -> str:
+    """Aceita o MAC do ESP32 em qualquer formato comum e devolve AA:BB:CC:DD:EE:FF.
+
+    Exemplos aceitos: "a4:cf:12:3b:9e:01", "A4-CF-12-3B-9E-01", "a4cf123b9e01".
+    Levanta ValueError se nao for um MAC valido.
+    """
+    hexa = re.sub(r"[\s:\-.]", "", (valor or "")).upper()
+    if not _HEX_MAC.match(hexa):
+        raise ValueError("MAC invalido. Use o formato AA:BB:CC:DD:EE:FF.")
+    return ":".join(hexa[i:i + 2] for i in range(0, 12, 2))
+
+
+def mac_para_topico(mac: str) -> str:
+    """Forma do MAC usada nos topicos MQTT: so os 12 digitos, sem separador (ex.: A4CF123B9E01)."""
+    return normalizar_mac(mac).replace(":", "")
+
+
+def gerar_token_dispositivo(mac: str, segredo: str) -> str:
+    """Token do ESP32 derivado do MAC (HMAC-SHA256). Nao precisa ser guardado no banco."""
+    return hmac.new(segredo.encode(), normalizar_mac(mac).encode(), hashlib.sha256).hexdigest()
+
+
+def token_dispositivo_valido(mac: str, token: str, segredo: str) -> bool:
+    try:
+        esperado = gerar_token_dispositivo(mac, segredo)
+    except ValueError:
+        return False
     return hmac.compare_digest(esperado, (token or "").strip().lower())

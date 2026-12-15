@@ -13,6 +13,9 @@ _trava = threading.Lock()
 _telemetria: dict[str, dict] = {}
 _comandos: dict[str, list[dict]] = {}
 _ultimo_alarme: dict[str, dict] = {}
+# Funcoes chamadas quando o app cria um comando. A ponte MQTT se registra aqui para
+# entregar o comando na hora, sem esperar a proxima consulta do ESP32.
+_ao_enfileirar: list = []
 
 # Limites usados para colorir os cartoes no app.
 UV_LIMITE = 1.0          # qualquer UV dentro da camara indica tampa aberta / luz direta
@@ -75,7 +78,14 @@ def enfileirar_alarme(id_dispositivo: str, numero_compartimento: int | None, mot
     with _trava:
         _comandos.setdefault(id_dispositivo, []).append(comando)
         _ultimo_alarme[id_dispositivo] = comando
+    for avisar in list(_ao_enfileirar):
+        avisar(id_dispositivo)
     return dict(comando)
+
+
+def ao_enfileirar_comando(funcao) -> None:
+    """Registra `funcao(id_dispositivo)`, chamada sempre que um comando novo entra na fila."""
+    _ao_enfileirar.append(funcao)
 
 
 def retirar_comandos(id_dispositivo: str) -> list[dict]:

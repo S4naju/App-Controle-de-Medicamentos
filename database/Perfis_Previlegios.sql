@@ -83,6 +83,7 @@ END $$;
 
 -- credencial_dispositivo: RLS ligada e sem politica = negado para todos, exceto service_role
 ALTER TABLE public.credencial_dispositivo ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dispositivo_detectado ENABLE ROW LEVEL SECURITY;
 
 COMMIT;
 

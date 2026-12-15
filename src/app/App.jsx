@@ -284,7 +284,7 @@ function SeletorPaciente({ dispositivo, paciente, dispositivos, pacientes, escol
           <strong>{paciente?.nome || "Paciente"}</strong>
           <small>
             {anos !== null ? `${anos} anos • ` : ""}
-            {dispositivo.numero_serie}
+            {dispositivo.mac_address}
           </small>
         </span>
         <span className={dispositivo.online ? "online-dot" : "offline-dot"}></span>
@@ -305,7 +305,7 @@ function SeletorPaciente({ dispositivo, paciente, dispositivos, pacientes, escol
                 <span className="cs-patient-avatar">{iniciais(p?.nome)}</span>
                 <span className="cs-patient-text">
                   <strong>{p?.nome || "Paciente"}</strong>
-                  <small>{a !== null ? `${a} anos • ` : ""}{d.numero_serie}</small>
+                  <small>{a !== null ? `${a} anos • ` : ""}{d.mac_address}</small>
                 </span>
                 <span className={`cs-dev-status ${d.online ? "online" : "offline"}`}>
                   <span className="dot"></span>{d.online ? "Online" : "Offline"}

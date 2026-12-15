@@ -13,7 +13,7 @@ def test_demo_lista_pacientes_sem_login(monkeypatch):
         "nome": "Maria Oliveira",
         "data_nascimento": "1949-03-07",
         "responsavel": "Mariana Oliveira",
-        "numero_serie": "CS-00001-BR",
+        "mac_address": "24:6F:28:00:00:01",
         "medicamentos": [
             {"nome": "Losartana potassica", "dosagem": "50 mg", "data_limite_armazenamento": "2000-01-01T00:00:00+00:00"},
             {"nome": "Vitamina D", "dosagem": None, "data_limite_armazenamento": None},

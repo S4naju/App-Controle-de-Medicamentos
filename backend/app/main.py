@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import FastAPI, Request
@@ -6,11 +7,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 
+from app import mqtt_bridge
 from app.config import obter_configuracoes
 from app.routes import abastecimentos, alertas, auth, demo, dispositivos, esp32, health, historico, medicamentos, pacientes
 
-app = FastAPI(title="Care Sync API", description="Backend do sistema Care Sync", version="1.0.0")
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("caresync")
+
+
+@asynccontextmanager
+async def ciclo_de_vida(_: FastAPI):
+    # Liga a ponte MQTT junto com a API (so se MQTT_HOST estiver configurado).
+    mqtt_bridge.iniciar()
+    yield
+    mqtt_bridge.parar()
+
+
+app = FastAPI(title="Care Sync API", description="Backend do sistema Care Sync", version="1.0.0", lifespan=ciclo_de_vida)
 
 
 # Registrado antes do CORS para ficar "dentro" dele: assim um erro inesperado volta como JSON

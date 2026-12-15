@@ -130,6 +130,9 @@ export const Api = {
 
   dispositivos: () => api("/dispositivos"),
   cadastrarDispositivo: dados => api("/dispositivos", { metodo: "POST", corpo: dados }),
+  dispositivosDisponiveis: () => api("/dispositivos/disponiveis"),
+  dispositivosDetectados: () => api("/dispositivos/detectados"),
+  entrarDispositivo: id => api(`/dispositivos/${id}/entrar`, { metodo: "POST" }),
   vincularDispositivo: dados => api("/dispositivos/vincular", { metodo: "POST", corpo: dados }),
   tokenDispositivo: id => api(`/dispositivos/${id}/token`),
   acessos: id => api(`/dispositivos/${id}/acessos`),
