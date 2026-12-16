@@ -1,0 +1,171 @@
+{
+  "prontuarios": {
+    "_id": "20000000-0000-4000-8000-000000000001",
+    "nome": "Maria Oliveira",
+    "data_nascimento": {
+      "$date": {
+        "$numberLong": "-657072000000"
+      }
+    },
+    "data_cadastro": {
+      "$date": "2026-12-14T16:52:30.310Z"
+    },
+    "atualizado_em": {
+      "$date": "2026-12-16T16:52:30.310Z"
+    },
+    "responsavel": {
+      "id_usuario": "10000000-0000-4000-8000-000000000001",
+      "nome": "Mariana Oliveira"
+    },
+    "dispositivo": {
+      "id_dispositivo": "30000000-0000-4000-8000-000000000001",
+      "mac_address": "24:6F:28:00:00:01",
+      "status_conexao": "ONLINE",
+      "ultimo_contato": {
+        "$date": "2026-12-16T16:45:30.310Z"
+      },
+      "vinculado_em": {
+        "$date": "2026-12-12T16:52:30.310Z"
+      }
+    },
+    "medicamentos": [
+      {
+        "id_medicamento": "60000000-0000-4000-8000-000000000001",
+        "nome": "Losartana potassica",
+        "dosagem": "50 mg",
+        "instrucoes_armazenamento": "Manter em local seco, protegido da luz e em temperatura ambiente, conforme bula.",
+        "data_cadastro": {
+          "$date": "2026-12-14T16:52:30.310Z"
+        },
+        "tratamentos": [
+          {
+            "id_tratamento": "80000000-0000-4000-8000-000000000001",
+            "intervalo_minutos": 360,
+            "quantidade_dose": 1,
+            "tolerancia_retirada_minutos": 10,
+            "data_inicio": {
+              "$date": "2026-12-14T16:52:30.310Z"
+            },
+            "data_fim": null,
+            "proxima_dose_em": {
+              "$date": "2026-12-16T17:07:30.310Z"
+            },
+            "estado_contagem": "CONTANDO",
+            "ativo": true
+          }
+        ],
+        "abastecimento": {
+          "id_abastecimento": "70000000-0000-4000-8000-000000000001",
+          "numero_compartimento": 1,
+          "quantidade_inicial": 40,
+          "quantidade_atual": 9,
+          "data_abastecimento": {
+            "$date": "2026-12-15T16:52:30.310Z"
+          },
+          "data_limite_armazenamento": {
+            "$date": "2026-12-22T16:52:30.310Z"
+          }
+        }
+      },
+      {
+        "id_medicamento": "60000000-0000-4000-8000-000000000021",
+        "nome": "Dipirona",
+        "dosagem": "500 mg",
+        "instrucoes_armazenamento": "Manter em local seco, protegido da luz e em temperatura ambiente, conforme bula.",
+        "data_cadastro": {
+          "$date": "2026-12-14T16:52:30.310Z"
+        },
+        "tratamentos": [
+          {
+            "id_tratamento": "80000000-0000-4000-8000-000000000021",
+            "intervalo_minutos": 360,
+            "quantidade_dose": 1,
+            "tolerancia_retirada_minutos": 10,
+            "data_inicio": {
+              "$date": "2026-12-14T16:52:30.310Z"
+            },
+            "data_fim": null,
+            "proxima_dose_em": {
+              "$date": "2026-12-16T22:07:30.310Z"
+            },
+            "estado_contagem": "CONTANDO",
+            "ativo": true
+          }
+        ],
+        "abastecimento": {
+          "id_abastecimento": "70000000-0000-4000-8000-000000000021",
+          "numero_compartimento": 2,
+          "quantidade_inicial": 40,
+          "quantidade_atual": 8,
+          "data_abastecimento": {
+            "$date": "2026-12-10T04:52:30.310Z"
+          },
+          "data_limite_armazenamento": {
+            "$date": "2026-12-17T04:52:30.310Z"
+          }
+        }
+      }
+    ]
+  },
+  "dispensacoes": {
+    "_id": "90000000-0000-4000-8000-000000000005",
+    "id_usuario": "10000000-0000-4000-8000-000000000001",
+    "id_tratamento": "80000000-0000-4000-8000-000000000021",
+    "chave_evento_dispositivo": "EVT-CARESYNC-00005",
+    "paciente": {
+      "id_paciente": "20000000-0000-4000-8000-000000000001",
+      "nome": "Maria Oliveira"
+    },
+    "medicamento": {
+      "id_medicamento": "60000000-0000-4000-8000-000000000021",
+      "nome": "Dipirona",
+      "dosagem": "500 mg",
+      "numero_compartimento": 2
+    },
+    "data_hora_programada": {
+      "$date": "2026-12-15T16:52:30.310Z"
+    },
+    "data_hora_liberacao": {
+      "$date": "2026-12-15T16:52:30.310Z"
+    },
+    "prazo_retirada": {
+      "$date": "2026-12-15T17:07:30.310Z"
+    },
+    "data_hora_retirada": {
+      "$date": "2026-12-15T17:17:30.310Z"
+    },
+    "status": "RETIRADA_COM_ATRASO",
+    "quantidade_liberada": 1,
+    "retirada_confirmada_sensor": true,
+    "alertas": [
+      {
+        "id_alerta": "a0000000-0000-4000-8000-000000000005",
+        "tipo": "ATRASO_RETIRADA",
+        "mensagem": "A retirada da dose ocorreu fora do prazo previsto.",
+        "data_hora": {
+          "$date": "2026-12-15T17:07:30.310Z"
+        },
+        "visualizacoes": [
+          {
+            "id_usuario": "10000000-0000-4000-8000-000000000001",
+            "visualizado_em": {
+              "$date": "2026-12-16T16:52:32.266Z"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "telemetria_ambiente": {
+    "medido_em": {
+      "$date": "2026-12-16T16:52:30.310Z"
+    },
+    "dispositivo": {
+      "id_dispositivo": "30000000-0000-4000-8000-000000000004",
+      "mac_address": "24:6F:28:00:00:04"
+    },
+    "uv_index": 0,
+    "temperatura": 25.2,
+    "umidade": 79
+  }
+}

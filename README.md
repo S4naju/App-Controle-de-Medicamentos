@@ -52,6 +52,7 @@ O sistema permite o gerenciamento completo do ecossistema de medicação, contem
 **Back-end, Banco de Dados e Integração IoT:**
 - Python + FastAPI (API Back-end, pasta `backend/`)
 - PostgreSQL (Supabase)
+- MongoDB (MongoDB Atlas) para o prontuário de medicação, o histórico de dispensações e a telemetria do ambiente (APD4, ver `database/nosql/`)
 - HTTPS/JSON (comunicação com o ESP32 nesta entrega; ver `docs/contrato-esp32.md`)
 - C++ (Programação do microcontrolador ESP32)
 
@@ -75,6 +76,7 @@ O projeto está estruturado nos seguintes diretórios:
 - Front: copie `.env.example` para `.env`, ajuste `VITE_API_URL`, depois `npm install` e `npm run dev`.
 - Publicação (Render + Vercel): `docs/deploy.md`.
 - database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados
+- database/nosql/ — Banco NoSQL em MongoDB (APD4): criação das coleções, carga, CRUD, sincronização com o PostgreSQL e evidências (documentação em `docs/APD4-banco-nosql.md`)
 - tests/e2e/ — Testes E2E com Playwright (`npm run test:e2e`). Casos, procedimentos e relatório em `docs/testes/`
 
 ---
