@@ -2,6 +2,8 @@ import { useState } from "react";
 import { cadastrar, entrar } from "../api";
 import { Icon, Marca, Toast } from "../comum";
 
+const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 // Tela de entrada: cadastro e login lado a lado (Supabase Auth via backend).
 export default function Entrada({ aoEntrar, verExemplos }) {
   const [cadastro, setCadastro] = useState({ nome: "", email: "", senha: "" });
@@ -16,6 +18,11 @@ export default function Entrada({ aoEntrar, verExemplos }) {
 
   async function enviarCadastro(e) {
     e.preventDefault();
+    // O type="email" do navegador aceita "ana@caresync" (sem ponto), mas a API não (DEF-02).
+    if (!EMAIL_VALIDO.test(cadastro.email.trim())) {
+      avisarErro("E-mail inválido. Use o formato nome@dominio.com.");
+      return;
+    }
     setEnviando("cadastro");
     try {
       await cadastrar({ nome: cadastro.nome.trim(), email: cadastro.email.trim(), senha: cadastro.senha });

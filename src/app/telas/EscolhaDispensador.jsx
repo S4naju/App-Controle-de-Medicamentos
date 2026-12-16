@@ -207,17 +207,17 @@ function ModalCadastrar({ pacientes, dispositivos, avisar, fechar, recarregar, a
     e.preventDefault();
     setEnviando(true);
     try {
-      let idPaciente = form.id_paciente;
-      if (idPaciente === "novo") {
-        const p = await Api.criarPaciente({
-          nome: form.nome_paciente.trim(),
-          ...(form.data_nascimento ? { data_nascimento: form.data_nascimento } : {}),
-        });
-        idPaciente = p.id_paciente;
-      }
+      // O paciente novo vai junto no mesmo pedido: a API só o cria depois de validar o MAC,
+      // então uma falha no cadastro não deixa paciente sem dispensador (DEF-01).
+      const paciente = form.id_paciente === "novo"
+        ? {
+          nome_paciente: form.nome_paciente.trim(),
+          ...(form.data_nascimento ? { data_nascimento_paciente: form.data_nascimento } : {}),
+        }
+        : { id_paciente: form.id_paciente };
       const d = await Api.cadastrarDispositivo({
         mac_address: form.mac_address.trim(),
-        id_paciente: idPaciente,
+        ...paciente,
         senha_vinculo: form.senha_vinculo,
         quantidade_compartimentos: Number(form.quantidade_compartimentos),
       });

@@ -49,6 +49,13 @@ def _exigir_proprietario(sessao: Sessao, id_dispositivo: str) -> dict:
     return disp
 
 
+def _criar_paciente(sessao: Sessao, dados: DispositivoCriar) -> str:
+    linha = {"id_usuario": sessao.id_usuario, "nome": dados.nome_paciente.strip()}
+    if dados.data_nascimento_paciente:
+        linha["data_nascimento"] = dados.data_nascimento_paciente.isoformat()
+    return sessao.db.table("paciente").insert(linha).execute().data[0]["id_paciente"]
+
+
 @router.get("")
 def listar(sessao: Sessao = Depends(obter_sessao)):
     dados = (
@@ -68,7 +75,9 @@ def cadastrar(dados: DispositivoCriar, sessao: Sessao = Depends(obter_sessao)):
     depois pelo proprietario em GET /dispositivos/{id}/token.
     """
     mac = dados.mac_address
-    if not sessao.db.table("paciente").select("id_paciente").eq("id_paciente", dados.id_paciente).execute().data:
+    if dados.id_paciente and not (
+        sessao.db.table("paciente").select("id_paciente").eq("id_paciente", dados.id_paciente).execute().data
+    ):
         raise HTTPException(status_code=404, detail="Paciente nao encontrado.")
     with conexao_confiavel() as conn:
         if conn.execute("SELECT 1 FROM public.dispositivo WHERE mac_address = %s", (mac,)).fetchone():
@@ -77,6 +86,8 @@ def cadastrar(dados: DispositivoCriar, sessao: Sessao = Depends(obter_sessao)):
             "SELECT ultimo_ip FROM public.dispositivo_detectado WHERE mac_address = %s", (mac,)
         ).fetchone()
 
+    # So agora, com o MAC validado, cria o paciente novo (DEF-01 / DT-07).
+    id_paciente = dados.id_paciente or _criar_paciente(sessao, dados)
     disp = sessao.db.table("dispositivo").insert({
         "id_usuario": sessao.id_usuario,
         "mac_address": mac,
@@ -87,7 +98,7 @@ def cadastrar(dados: DispositivoCriar, sessao: Sessao = Depends(obter_sessao)):
         for n in range(1, dados.quantidade_compartimentos + 1)
     ]).execute()
     sessao.db.table("vinculo_dispositivo").insert({
-        "id_usuario": sessao.id_usuario, "id_paciente": dados.id_paciente, "id_dispositivo": disp["id_dispositivo"],
+        "id_usuario": sessao.id_usuario, "id_paciente": id_paciente, "id_dispositivo": disp["id_dispositivo"],
     }).execute()
 
     with conexao_confiavel() as conn:

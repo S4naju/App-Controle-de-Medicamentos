@@ -21,7 +21,7 @@ A solução permite armazenar os remédios fora de suas embalagens originais sem
 O banco de dados relacional é estruturado no PostgreSQL (hospedado no Supabase) e organiza o fluxo de informações da plataforma nos seguintes domínios principais:
 
 - **Controle de Acesso e Perfis**: Gerenciamento de contas de cuidadores responsáveis, pacientes assistidos e seus respectivos níveis de permissão.
-- **Hardware e Conectividade*: Registro dos dispensadores físicos (ESP32), mapeamento de compartimentos individuais, status de operação e vínculos com os pacientes.
+- **Hardware e Conectividade**: Registro dos dispensadores físicos (ESP32), mapeamento de compartimentos individuais, status de operação e vínculos com os pacientes.
 - **Estoque e Insumos**: Catálogo de medicamentos, controle de abastecimento por compartimento e rastreamento de validade/tempo de armazenamento.
 - **Prescrições e Auditoria**: Regras de posologia (intervalos e janelas de tolerância), cronograma de doses e histórico detalhado das dispensações confirmadas pelos sensores.
 - **Monitoramento e Notificações**: Logs de eventos do sistema e fila de alertas para atrasos de retirada, reposição de estoque, vencimento ou falhas de hardware.
@@ -52,7 +52,7 @@ O sistema permite o gerenciamento completo do ecossistema de medicação, contem
 **Back-end, Banco de Dados e Integração IoT:**
 - Python + FastAPI (API Back-end, pasta `backend/`)
 - PostgreSQL (Supabase)
-- HTTPS/JSON (comunicação com o ESP32 nesta entrega; ver `docs/contrato-esp32.md`)
+- MQTT com TLS via broker EMQX (comunicação com o ESP32; ver `docs/integracao-mqtt-esp32.md` e `docs/contrato-esp32.md`)
 - C++ (Programação do microcontrolador ESP32)
 
 **Versionamento e Gestão:**
@@ -64,18 +64,19 @@ O sistema permite o gerenciamento completo do ecossistema de medicação, contem
 
 O projeto está estruturado nos seguintes diretórios:
 
-- docs/ — Documentação técnica, levantamento de requisitos e regras de negócio
-- modelos/ — Diagramas de arquitetura (C4), diagrama de classes e modelo lógico do banco de dados
-- src/ — Códigos-fonte da aplicação web/mobile (componentes, páginas e serviços)
-- backend/ — API REST em FastAPI (veja `backend/README.md`)
+- docs/ — Documentação técnica, contrato do ESP32, integração MQTT e publicação
+- models/ — Diagramas de arquitetura
+- database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados (o modelo lógico está em `database/Modelo_Logico.jpeg`)
+- src/app/ — Código-fonte da aplicação web/mobile (PWA em React: telas, componentes e cliente da API)
+- public/ — Manifesto, ícones e service worker do PWA
+- backend/ — API REST em FastAPI e seus testes automatizados (veja `backend/README.md`)
+- firmware/ — Firmware do ESP32 (C++/Arduino)
 
 ### Como rodar
 
 - API: veja `backend/README.md`.
 - Front: copie `.env.example` para `.env`, ajuste `VITE_API_URL`, depois `npm install` e `npm run dev`.
 - Publicação (Render + Vercel): `docs/deploy.md`.
-- database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados
-- tests/ — Casos e códigos de teste da aplicação
 
 ---
 

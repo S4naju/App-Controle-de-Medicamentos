@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
@@ -10,6 +11,7 @@ from postgrest.exceptions import APIError
 from app import mqtt_bridge
 from app.config import obter_configuracoes
 from app.routes import abastecimentos, alertas, auth, demo, dispositivos, esp32, health, historico, medicamentos, pacientes
+from app.validacao import mensagem_de_validacao
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("caresync")
@@ -50,6 +52,16 @@ app.add_middleware(
 
 for modulo in (health, auth, demo, pacientes, medicamentos, abastecimentos, dispositivos, historico, alertas, esp32):
     app.include_router(modulo.router)
+
+
+@app.exception_handler(RequestValidationError)
+def erro_validacao(_: Request, erro: RequestValidationError):
+    # 422 com mensagem em portugues (DEF-02). "erros" mantem o detalhe tecnico para depuracao.
+    erros = erro.errors()
+    return JSONResponse(
+        status_code=422,
+        content={"detail": mensagem_de_validacao(erros), "erros": [{"campo": list(e.get("loc", ())), "tipo": e.get("type")} for e in erros]},
+    )
 
 
 @app.exception_handler(APIError)

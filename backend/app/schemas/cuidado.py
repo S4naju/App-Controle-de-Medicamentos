@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.regras import normalizar_mac
 
@@ -46,7 +46,12 @@ class ReceitaAtualizar(BaseModel):
 
 class DispositivoCriar(BaseModel):
     mac_address: str = Field(min_length=12, max_length=17, description="MAC do ESP32 (AA:BB:CC:DD:EE:FF)")
-    id_paciente: str
+    # Informe um paciente existente (id_paciente) OU os dados de um paciente novo (nome_paciente).
+    # O paciente novo so e criado depois que o MAC passa nas verificacoes, para nao sobrar
+    # paciente sem dispensador quando o cadastro falha (DEF-01 / DT-07).
+    id_paciente: str | None = None
+    nome_paciente: str | None = Field(default=None, min_length=2, max_length=150)
+    data_nascimento_paciente: date | None = None
     senha_vinculo: str = Field(min_length=6, max_length=72, description="Senha para outros cuidadores se vincularem (RF05)")
     quantidade_compartimentos: int = Field(default=2, ge=1, le=32)
 
@@ -54,6 +59,12 @@ class DispositivoCriar(BaseModel):
     @classmethod
     def _mac_valido(cls, valor: str) -> str:
         return normalizar_mac(valor)
+
+    @model_validator(mode="after")
+    def _um_paciente(self) -> "DispositivoCriar":
+        if bool(self.id_paciente) == bool(self.nome_paciente):
+            raise ValueError("Informe um paciente existente ou o nome de um paciente novo.")
+        return self
 
 
 class VincularDispositivo(BaseModel):
