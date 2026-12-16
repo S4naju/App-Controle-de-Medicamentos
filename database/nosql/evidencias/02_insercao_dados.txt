@@ -1,0 +1,11 @@
+# Care Sync - APD4 | 02_insercao_dados.js
+# Executado em: 2026-12-16 16:52:28 UTC
+# MongoDB: 8.3.18
+
+prontuarios inseridos: 6
+dispensacoes inseridas: 32
+leituras de telemetria inseridas: 288
+Contagem final:
+ - prontuarios: 6
+ - dispensacoes: 32
+ - telemetria_ambiente: 288
