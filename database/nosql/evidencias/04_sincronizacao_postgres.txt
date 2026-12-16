@@ -1,0 +1,66 @@
+# Care Sync - APD4 | sincronizar_postgres_mongo.py (PostgreSQL 16 com os scripts da APD1 -> MongoDB 8.3.18)
+# Executado em: 2026-12-16 16:50:33 UTC
+
+$ python database/nosql/sincronizar_postgres_mongo.py   # 1a execucao
+Lido do PostgreSQL: pacientes=20, vinculos=20, medicamentos=20, tratamentos=20, abastecimentos=20, dispensacoes=20, alertas=20, visualizacoes=20
+prontuarios: 20 inseridos, 0 atualizados, 0 sem mudanca
+dispensacoes: 20 inseridos, 0 atualizados, 0 sem mudanca
+
+$ python database/nosql/sincronizar_postgres_mongo.py   # 2a execucao (idempotente: atualiza, nao duplica)
+Lido do PostgreSQL: pacientes=20, vinculos=20, medicamentos=20, tratamentos=20, abastecimentos=20, dispensacoes=20, alertas=20, visualizacoes=20
+prontuarios: 0 inseridos, 20 atualizados, 0 sem mudanca
+dispensacoes: 0 inseridos, 0 atualizados, 20 sem mudanca
+
+$ mongosh --eval "db.prontuarios.countDocuments(); db.dispensacoes.countDocuments()"
+prontuarios: 20
+dispensacoes: 20
+prontuario de exemplo (paciente 10):
+{
+  _id: '20000000-0000-4000-8000-000000000010',
+  nome: 'Jose Ribeiro',
+  data_nascimento: ISODate('1959-10-20T00:00:00.000Z'),
+  data_cadastro: ISODate('2026-11-26T16:49:15.963Z'),
+  atualizado_em: ISODate('2026-12-16T16:50:34.100Z'),
+  responsavel: {
+    id_usuario: '10000000-0000-4000-8000-000000000010',
+    nome: 'Jose Augusto Ribeiro'
+  },
+  dispositivo: {
+    id_dispositivo: '30000000-0000-4000-8000-000000000010',
+    mac_address: '24:6F:28:00:00:0A',
+    status_conexao: 'ONLINE',
+    ultimo_contato: ISODate('2026-12-16T15:39:15.963Z'),
+    vinculado_em: ISODate('2026-11-06T16:49:15.963Z')
+  },
+  alertas: [],
+  medicamentos: [
+    {
+      id_medicamento: '60000000-0000-4000-8000-000000000010',
+      nome: 'Vitamina D',
+      dosagem: '2000 UI',
+      instrucoes_armazenamento: 'Manter protegido da luz e umidade; seguir orientacao da embalagem.',
+      data_cadastro: ISODate('2026-11-26T16:49:15.963Z'),
+      tratamentos: [
+        {
+          id_tratamento: '80000000-0000-4000-8000-000000000010',
+          intervalo_minutos: 480,
+          quantidade_dose: 2,
+          tolerancia_retirada_minutos: 10,
+          data_inicio: ISODate('2026-11-26T16:49:15.963Z'),
+          data_fim: null,
+          proxima_dose_em: ISODate('2026-12-16T19:19:15.963Z'),
+          estado_contagem: 'AGUARDANDO_INICIO',
+          ativo: true
+        }
+      ],
+      abastecimento: {
+        id_abastecimento: '70000000-0000-4000-8000-000000000010',
+        numero_compartimento: 10,
+        quantidade_inicial: 50,
+        quantidade_atual: 11,
+        data_abastecimento: ISODate('2026-12-06T16:49:15.963Z'),
+        data_limite_armazenamento: ISODate('2027-02-24T16:49:15.963Z')
+      }
+    }
+  ]
+}

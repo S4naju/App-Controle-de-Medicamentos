@@ -1,0 +1,8 @@
+# Care Sync - APD4 | 01_criacao_colecoes.js
+# Executado em: 2026-12-16 16:52:26 UTC
+# MongoDB: 8.3.18
+
+Banco "caresync" pronto. Colecoes:
+ - dispensacoes (collection) | indices: _id_, ix_dispensacao_paciente_historico, ux_dispensacao_chave_evento, ux_dispensacao_tratamento_horario, ix_dispensacao_prazo_pendente
+ - telemetria_ambiente (timeseries) | indices: dispositivo_1_medido_em_1, ix_telemetria_mac_data
+ - prontuarios (collection) | indices: _id_, ix_prontuario_responsavel, ux_prontuario_mac, ix_prontuario_limite_armazenamento, ix_prontuario_nome_medicamento
