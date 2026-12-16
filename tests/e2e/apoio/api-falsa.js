@@ -208,8 +208,18 @@ function tratar(estado, metodo, caminho, corpo, autorizado) {
       const mac = normalizarMac(corpo.mac_address);
       texto(corpo, "senha_vinculo", { min: 6, max: 72 });
       inteiro(corpo, "quantidade_compartimentos", { ge: 1, le: 32 });
-      if (!estado.pacientes.some(p => p.id_paciente === corpo.id_paciente)) throw new ErroHttp(404, "Paciente nao encontrado.");
+      // Aceita id_paciente (paciente existente) ou nome_paciente (paciente novo, criado só depois
+      // de validar o MAC, para não deixar paciente sem dispensador).
+      if (corpo.nome_paciente == null && !estado.pacientes.some(p => p.id_paciente === corpo.id_paciente)) {
+        throw new ErroHttp(404, "Paciente nao encontrado.");
+      }
       if (estado.dispositivos.some(d => d.mac_address === mac)) throw new ErroHttp(409, "Este MAC ja esta cadastrado. Use 'Vincular dispensador'.");
+      if (corpo.nome_paciente != null) {
+        texto(corpo, "nome_paciente", { min: 2, max: 150 });
+        const p = { id_paciente: novoId("pac"), nome: corpo.nome_paciente, data_nascimento: corpo.data_nascimento_paciente || null };
+        estado.pacientes.push(p);
+        corpo.id_paciente = p.id_paciente;
+      }
       const id = novoId("dev");
       const d = {
         id_dispositivo: id, id_paciente: corpo.id_paciente, mac_address: mac, proprietario: true, online: false,
