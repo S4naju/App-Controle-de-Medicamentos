@@ -1,0 +1,496 @@
+# Care Sync - APD4 | 03_operacoes_crud.js (MongoDB Atlas)
+# Executado em: 2026-12-16 23:17:19 UTC
+# MongoDB: 8.0.40-patch-1d3ae863dea
+
+
+========================================================================
+C1 - Cadastrar paciente com dispensador e primeiro medicamento (insertOne)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: '20000000-0000-4000-8000-000000000007'
+}
+
+========================================================================
+C2 - Adicionar um novo medicamento ao prontuario ($push no array embutido)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+========================================================================
+C3 - Registrar a liberacao de uma dose pelo ESP32 (insertOne em dispensacoes)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: '90000000-0000-4000-8000-000000000700'
+}
+
+========================================================================
+C4 - Gravar leituras de telemetria recebidas via MQTT (insertMany na serie temporal)
+========================================================================
+{
+  acknowledged: true,
+  insertedIds: {
+    '0': ObjectId('6b231bfea9f6b6ac8d1732b5'),
+    '1': ObjectId('6b231bfea9f6b6ac8d1732b6'),
+    '2': ObjectId('6b231bfea9f6b6ac8d1732b7')
+  }
+}
+
+========================================================================
+C5 - Validacao do esquema: insercao invalida deve ser REJEITADA
+========================================================================
+Rejeitado como esperado -> codigo 121: Document failed validation
+Regras violadas (resumo): "propertyName":"dispositivo", "propertyName":"mac_address", "propertyName":"status_conexao"
+
+========================================================================
+R1 - Consultar o prontuario completo de um paciente (findOne + projecao)
+========================================================================
+{
+  _id: '20000000-0000-4000-8000-000000000007',
+  nome: 'Fernanda Souza',
+  responsavel: {
+    nome: 'Fernanda Souza (filha)'
+  },
+  dispositivo: {
+    mac_address: '24:6F:28:00:00:07'
+  },
+  medicamentos: [
+    {
+      nome: 'Hidroclorotiazida',
+      dosagem: '25 mg',
+      tratamentos: [
+        {
+          estado_contagem: 'CONTANDO'
+        }
+      ]
+    },
+    {
+      nome: 'Levotiroxina',
+      dosagem: '50 mcg',
+      tratamentos: [
+        {
+          estado_contagem: 'AGUARDANDO_INICIO'
+        }
+      ]
+    }
+  ]
+}
+
+========================================================================
+R2 - Regra dos 7 dias: medicamentos vencidos ou vencendo nas proximas 24 h
+========================================================================
+[
+  {
+    paciente: 'Ana Santos',
+    medicamento: 'Vitamina D',
+    compartimento: 2,
+    limite: ISODate('2026-12-15T23:17:16.900Z'),
+    horas_restantes: -24,
+    situacao: 'VENCIDO - retirar do dispensador'
+  },
+  {
+    paciente: 'Maria Oliveira',
+    medicamento: 'Dipirona',
+    compartimento: 2,
+    limite: ISODate('2026-12-17T11:17:16.900Z'),
+    horas_restantes: 12,
+    situacao: 'VENCE EM MENOS DE 24 H'
+  },
+  {
+    paciente: 'Pedro Lima',
+    medicamento: 'Anlodipino',
+    compartimento: 1,
+    limite: ISODate('2026-12-17T23:17:16.900Z'),
+    horas_restantes: 24,
+    situacao: 'VENCE EM MENOS DE 24 H'
+  }
+]
+
+========================================================================
+R3 - Buscar pacientes que usam um medicamento pelo nome (regex, sem diferenciar maiusculas)
+========================================================================
+[
+  {
+    paciente: 'Maria Oliveira',
+    responsavel: 'Mariana Oliveira',
+    medicamento: 'Losartana potassica 50 mg'
+  }
+]
+
+========================================================================
+R4 - Historico das 5 ultimas dispensacoes de um paciente (sem JOIN)
+========================================================================
+[
+  {
+    medicamento: {
+      nome: 'Losartana potassica'
+    },
+    data_hora_programada: ISODate('2026-12-16T17:17:16.900Z'),
+    data_hora_retirada: ISODate('2026-12-16T17:22:16.900Z'),
+    status: 'RETIRADA'
+  },
+  {
+    medicamento: {
+      nome: 'Dipirona'
+    },
+    data_hora_programada: ISODate('2026-12-16T17:17:16.900Z'),
+    data_hora_retirada: ISODate('2026-12-16T17:22:16.900Z'),
+    status: 'RETIRADA'
+  },
+  {
+    medicamento: {
+      nome: 'Losartana potassica'
+    },
+    data_hora_programada: ISODate('2026-12-16T11:17:16.900Z'),
+    data_hora_retirada: ISODate('2026-12-16T11:22:16.900Z'),
+    status: 'RETIRADA'
+  },
+  {
+    medicamento: {
+      nome: 'Dipirona'
+    },
+    data_hora_programada: ISODate('2026-12-16T11:17:16.900Z'),
+    data_hora_retirada: ISODate('2026-12-16T11:22:16.900Z'),
+    status: 'RETIRADA'
+  },
+  {
+    medicamento: {
+      nome: 'Losartana potassica'
+    },
+    data_hora_programada: ISODate('2026-12-16T05:17:16.900Z'),
+    data_hora_retirada: ISODate('2026-12-16T05:22:16.900Z'),
+    status: 'RETIRADA'
+  }
+]
+
+========================================================================
+R5 - Taxa de adesao por paciente (doses retiradas / doses programadas)
+========================================================================
+[
+  {
+    _id: 'Fernanda Souza',
+    programadas: 1,
+    retiradas: 0,
+    com_atraso: 0,
+    falhas: 0,
+    adesao_percentual: 0
+  },
+  {
+    _id: 'Joao Ferreira',
+    programadas: 4,
+    retiradas: 2,
+    com_atraso: 1,
+    falhas: 1,
+    adesao_percentual: 50
+  },
+  {
+    _id: 'Luciana Costa',
+    programadas: 4,
+    retiradas: 3,
+    com_atraso: 1,
+    falhas: 1,
+    adesao_percentual: 75
+  },
+  {
+    _id: 'Roberto Almeida',
+    programadas: 4,
+    retiradas: 3,
+    com_atraso: 0,
+    falhas: 0,
+    adesao_percentual: 75
+  },
+  {
+    _id: 'Ana Santos',
+    programadas: 8,
+    retiradas: 7,
+    com_atraso: 2,
+    falhas: 1,
+    adesao_percentual: 87.5
+  },
+  {
+    _id: 'Maria Oliveira',
+    programadas: 8,
+    retiradas: 8,
+    com_atraso: 1,
+    falhas: 0,
+    adesao_percentual: 100
+  },
+  {
+    _id: 'Pedro Lima',
+    programadas: 4,
+    retiradas: 4,
+    com_atraso: 1,
+    falhas: 0,
+    adesao_percentual: 100
+  }
+]
+
+========================================================================
+R6 - Alertas ainda nao visualizados pelo responsavel de cada paciente
+========================================================================
+[
+  {
+    paciente: 'Luciana Costa',
+    medicamento: 'Sinvastatina',
+    tipo: 'FALHA_DISPENSACAO',
+    id_alerta: 'a0000000-0000-4000-8000-000000000027',
+    data_hora: ISODate('2026-12-16T11:32:16.900Z')
+  },
+  {
+    paciente: 'Maria Oliveira',
+    medicamento: 'Dipirona',
+    tipo: 'ATRASO_RETIRADA',
+    id_alerta: 'a0000000-0000-4000-8000-000000000005',
+    data_hora: ISODate('2026-12-15T23:32:16.900Z')
+  },
+  {
+    paciente: 'Ana Santos',
+    medicamento: 'Atenolol',
+    tipo: 'ATRASO_RETIRADA',
+    id_alerta: 'a0000000-0000-4000-8000-000000000015',
+    data_hora: ISODate('2026-12-15T23:32:16.900Z')
+  },
+  {
+    paciente: 'Luciana Costa',
+    medicamento: 'Sinvastatina',
+    tipo: 'ATRASO_RETIRADA',
+    id_alerta: 'a0000000-0000-4000-8000-000000000025',
+    data_hora: ISODate('2026-12-15T23:32:16.900Z')
+  },
+  {
+    paciente: 'Joao Ferreira',
+    medicamento: 'Metformina',
+    tipo: 'FALHA_DISPENSACAO',
+    id_alerta: 'a0000000-0000-4000-8000-000000000009',
+    data_hora: ISODate('2026-12-15T15:32:16.900Z')
+  }
+]
+
+========================================================================
+R7 - Condicoes de conservacao nas ultimas 24 h por dispensador (telemetria)
+========================================================================
+[
+  {
+    _id: '24:6F:28:00:00:01',
+    leituras: 48,
+    temp_max: 27.3,
+    umidade_max: 60,
+    leituras_umidade_alta: 0,
+    temp_media: 24.3,
+    umidade_media: 55,
+    situacao: 'OK'
+  },
+  {
+    _id: '24:6F:28:00:00:02',
+    leituras: 48,
+    temp_max: 27.6,
+    umidade_max: 60,
+    leituras_umidade_alta: 0,
+    temp_media: 24.6,
+    umidade_media: 55,
+    situacao: 'OK'
+  },
+  {
+    _id: '24:6F:28:00:00:03',
+    leituras: 48,
+    temp_max: 27.9,
+    umidade_max: 60,
+    leituras_umidade_alta: 0,
+    temp_media: 24.9,
+    umidade_media: 55,
+    situacao: 'OK'
+  },
+  {
+    _id: '24:6F:28:00:00:04',
+    leituras: 48,
+    temp_max: 28.2,
+    umidade_max: 79,
+    leituras_umidade_alta: 41,
+    temp_media: 25.2,
+    umidade_media: 74,
+    situacao: 'ALERTA: umidade acima de 70%'
+  },
+  {
+    _id: '24:6F:28:00:00:05',
+    leituras: 48,
+    temp_max: 28.5,
+    umidade_max: 60,
+    leituras_umidade_alta: 0,
+    temp_media: 25.5,
+    umidade_media: 55,
+    situacao: 'OK'
+  },
+  {
+    _id: '24:6F:28:00:00:06',
+    leituras: 48,
+    temp_max: 28.8,
+    umidade_max: 60,
+    leituras_umidade_alta: 0,
+    temp_media: 25.8,
+    umidade_media: 55,
+    situacao: 'OK'
+  },
+  {
+    _id: '24:6F:28:00:00:07',
+    leituras: 3,
+    temp_max: 23.9,
+    umidade_max: 58,
+    leituras_umidade_alta: 0,
+    temp_media: 23.7,
+    umidade_media: 58,
+    situacao: 'OK'
+  }
+]
+
+========================================================================
+R8 - Estoque baixo: compartimentos com 10 comprimidos ou menos
+========================================================================
+[
+  {
+    paciente: 'Fernanda Souza',
+    medicamento: 'Levotiroxina',
+    restante: 7
+  },
+  {
+    paciente: 'Maria Oliveira',
+    medicamento: 'Dipirona',
+    restante: 8
+  },
+  {
+    paciente: 'Maria Oliveira',
+    medicamento: 'Losartana potassica',
+    restante: 9
+  },
+  {
+    paciente: 'Ana Santos',
+    medicamento: 'Vitamina D',
+    restante: 9
+  },
+  {
+    paciente: 'Joao Ferreira',
+    medicamento: 'Metformina',
+    restante: 10
+  }
+]
+
+========================================================================
+U1 - Sensor confirmou a retirada: atualiza a dispensacao e baixa o estoque ($set + $inc com arrayFilters)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+[
+  {
+    medicamento: 'Hidroclorotiazida',
+    estoque_atual: 13,
+    proxima_dose: ISODate('2026-12-17T11:17:19.054Z')
+  }
+]
+
+========================================================================
+U2 - Pausar um tratamento (atualizacao em array aninhado)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+========================================================================
+U3 - Reabastecer o compartimento vencido e renovar o prazo de 7 dias
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+========================================================================
+U4 - Marcar um alerta como visualizado pelo responsavel ($addToSet no array do alerta)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+========================================================================
+U5 - Dispensador voltou a se comunicar: status ONLINE e ultimo contato
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+========================================================================
+D1 - Remover do prontuario um medicamento suspenso pelo medico ($pull)
+========================================================================
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+========================================================================
+D2 - Excluir dispensacoes com FALHA de um paciente depois de auditadas (deleteMany)
+========================================================================
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+
+========================================================================
+D3 - Desligar o paciente: apaga o prontuario e o historico dele (exclusao em cascata pela aplicacao)
+========================================================================
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+
+========================================================================
+D4 - Dispensador descadastrado: apaga a telemetria dele (deleteMany na serie temporal)
+========================================================================
+{
+  acknowledged: true,
+  deletedCount: 3
+}
+Obs.: as demais leituras saem sozinhas apos 90 dias (expireAfterSeconds da colecao).
+
+========================================================================
+FIM - Contagem final das colecoes
+========================================================================
+ - prontuarios: 6
+ - dispensacoes: 31
+ - telemetria_ambiente: 288
