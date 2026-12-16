@@ -52,6 +52,7 @@ O sistema permite o gerenciamento completo do ecossistema de medicação, contem
 **Back-end, Banco de Dados e Integração IoT:**
 - Python + FastAPI (API Back-end, pasta `backend/`)
 - PostgreSQL (Supabase)
+- MongoDB (MongoDB Atlas) para o prontuário de medicação, o histórico de dispensações e a telemetria do ambiente (APD4, ver `database/nosql/`)
 - MQTT com TLS via broker EMQX (comunicação com o ESP32; ver `docs/integracao-mqtt-esp32.md` e `docs/contrato-esp32.md`)
 - C++ (Programação do microcontrolador ESP32)
 
@@ -67,6 +68,7 @@ O projeto está estruturado nos seguintes diretórios:
 - docs/ — Documentação técnica, contrato do ESP32, integração MQTT e publicação
 - models/ — Diagramas de arquitetura
 - database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados (o modelo lógico está em `database/Modelo_Logico.jpeg`)
+- database/nosql/ — Banco NoSQL em MongoDB (APD4): criação das coleções, carga, CRUD, sincronização com o PostgreSQL e evidências (documentação em `docs/APD4-banco-nosql.md`)
 - src/app/ — Código-fonte da aplicação web/mobile (PWA em React: telas, componentes e cliente da API)
 - public/ — Manifesto, ícones e service worker do PWA
 - backend/ — API REST em FastAPI e seus testes automatizados (veja `backend/README.md`)
