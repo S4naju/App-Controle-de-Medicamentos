@@ -10,3 +10,7 @@ venv/
 
 # Firmware: credenciais do ESP32
 firmware/care_sync_esp32/config.h
+
+# Playwright: relatório HTML e artefatos gerados a cada execução
+tests/e2e/relatorio-html/
+tests/e2e/resultados/

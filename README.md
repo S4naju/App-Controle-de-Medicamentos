@@ -75,7 +75,7 @@ O projeto está estruturado nos seguintes diretórios:
 - Front: copie `.env.example` para `.env`, ajuste `VITE_API_URL`, depois `npm install` e `npm run dev`.
 - Publicação (Render + Vercel): `docs/deploy.md`.
 - database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados
-- tests/ — Casos e códigos de teste da aplicação
+- tests/e2e/ — Testes E2E com Playwright (`npm run test:e2e`). Casos, procedimentos e relatório em `docs/testes/`
 
 ---
 
