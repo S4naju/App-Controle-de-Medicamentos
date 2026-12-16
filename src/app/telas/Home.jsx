@@ -1,11 +1,9 @@
 import { Api } from "../api";
 import { ALERTA, Icon, dataHora, hora } from "../comum";
 import { CartaoPrescricao } from "../Receitas";
+import AgendaDoDia from "../AgendaDoDia";
 
 export default function Home({ paciente, medicamentos, historico, alertas, acoes, abrirNovo, abrirEdicao, irPara, recarregar, avisar }) {
-  const porHorario = [...medicamentos].sort((a, b) =>
-    (a.tratamento.proxima_dose_em || "9").localeCompare(b.tratamento.proxima_dose_em || "9")
-  );
   const em24h = medicamentos.filter(m => {
     const t = m.tratamento.proxima_dose_em && new Date(m.tratamento.proxima_dose_em).getTime();
     return t && t - Date.now() < 86400000;
@@ -62,6 +60,19 @@ export default function Home({ paciente, medicamentos, historico, alertas, acoes
         </div>
       </div>
 
+      <AgendaDoDia medicamentos={medicamentos} historico={historico} aoVerTodos={() => irPara("history")} />
+
+      <div className="cs-late-info cs-block">
+        <Icon name="warning" size={20} />
+        <div>
+          <strong>Monitoramento de doses atrasadas</strong>
+          <p>
+            Caso a retirada não seja confirmada em até 30 minutos após a liberação, o sistema gera um alerta
+            crítico ao responsável.
+          </p>
+        </div>
+      </div>
+
       <div className="cs-block">
         <h4 className="cs-block-title">
           <Icon name="notifications" size={18} /> Avisos importantes
@@ -99,46 +110,6 @@ export default function Home({ paciente, medicamentos, historico, alertas, acoes
           <div>
             <strong>Proteja os medicamentos da luz solar</strong>
             <p>Mantenha o dispensador em local protegido do sol e de fontes de calor.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="cs-block">
-        <div className="cs-block-header">
-          <h4 className="cs-block-title">
-            <Icon name="schedule" size={18} /> Próximos horários
-          </h4>
-          <button type="button" className="cs-link-btn" onClick={() => irPara("medicines")}>Ver todos</button>
-        </div>
-
-        <div className="cs-schedule-list">
-          {porHorario.map(med => (
-            <div className="cs-schedule-item" key={med.id_medicamento}>
-              <div className="cs-sched-icon"><Icon name="medication" size={20} /></div>
-              <div className="cs-sched-info">
-                <strong>{med.nome}</strong>
-                <span>
-                  {med.dosagem ? `${med.dosagem} • ` : ""}
-                  {med.abastecimento ? `Gaveta #${med.abastecimento.numero_compartimento}` : "Sem gaveta"}
-                </span>
-              </div>
-              <div className="cs-sched-time">
-                <Icon name="schedule" size={15} />
-                <span>{dataHora(med.tratamento.proxima_dose_em)}</span>
-              </div>
-            </div>
-          ))}
-          {!medicamentos.length && <p className="cs-empty">Nenhum medicamento cadastrado ainda.</p>}
-        </div>
-
-        <div className="cs-late-info">
-          <Icon name="warning" size={20} />
-          <div>
-            <strong>Monitoramento de doses atrasadas</strong>
-            <p>
-              Caso a retirada não seja confirmada em até 30 minutos após a liberação, o sistema gera um alerta
-              crítico ao responsável.
-            </p>
           </div>
         </div>
       </div>
