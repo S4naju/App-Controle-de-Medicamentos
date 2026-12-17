@@ -1,7 +1,7 @@
 // F03 / HU03 (RF01): Como cuidador, quero cadastrar, editar e excluir as prescrições do paciente,
-// informando gaveta, dose, intervalo e a quantidade colocada no dispensador.
+// informando gaveta, dose, intervalo e a quantidade colocada no dispensador
 // Técnicas: valores-limite (comprimidos por dose 0/1/20/21; comprimidos na gaveta 0/1/1000/1001)
-// e classes de equivalência (gaveta livre / ocupada / sem gaveta; nome preenchido / vazio).
+// e classes de equivalência (gaveta livre / ocupada / sem gaveta; nome preenchido / vazio)
 import { test, expect, toast } from "./apoio/fixtures.js";
 
 test.use({ cenario: { medicamentos: [{ nome: "Metformina", dosagem: "850mg", gaveta: 2, diasNoDispensador: 1 }] } });

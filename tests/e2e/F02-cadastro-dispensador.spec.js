@@ -1,6 +1,6 @@
-// F02 / HU02: Como cuidador, quero cadastrar o dispensador (ESP32) de um paciente para controlar as gavetas.
-// Técnicas: valores-limite (quantidade de gavetas 0/1/32/33, senha de vínculo 5/6 caracteres)
-// e classes de equivalência (MAC válido em formatos diferentes, MAC inválido, MAC já cadastrado).
+// F02 / HU02: Como cuidador, quero cadastrar o dispensador (ESP32) de um paciente para controlar as gavetas
+// Ténicas: valores-limite (quantidade de gavetas 0/1/32/33, senha de vínculo 5/6 caracteres)
+// e classes de equivalência (MAC válido em formatos diferentes, MAC inválido, MAC já cadastrado)
 import { test, expect, toastDeErro, mensagemDeValidacao } from "./apoio/fixtures.js";
 import { MAC_PADRAO } from "./apoio/api-falsa.js";
 
@@ -89,10 +89,9 @@ test.describe("F02 - Cadastro de dispensador", () => {
     await expect(page.locator(".cs-modal-header")).toContainText("Cadastrar novo dispensador");
   });
 
-  // Defeito encontrado (DEF-01): o app cria o paciente novo antes de cadastrar o dispensador.
-  // Se o cadastro do dispensador falhar, o paciente fica criado sem dispensador, e cada nova
-  // tentativa cria outro paciente igual. test.fail(): o teste descreve o comportamento correto
-  // e fica marcado como "falha esperada" até o defeito ser corrigido.
+  // defeito encontrado (DEF-01): o app cria o paciente novo antes de cadastrar o dispensador.
+  // Se o cadastro do dispensador falhar, o paciente fica criado sem dispensador, e cada nova tentativa cria outro paciente igual. 
+  // test.fail(): o teste descreve o comportamento correto e fica marcado como "falha esperada" até o defeito ser corrigido.
   test("CT16b - falha no cadastro do dispensador não deve deixar paciente novo criado", async ({ page, api }) => {
     test.fail(true, "DEF-01: paciente órfão quando o cadastro do dispensador falha");
     api.estado.dispositivos.push({

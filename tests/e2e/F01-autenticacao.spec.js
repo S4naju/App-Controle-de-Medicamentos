@@ -120,9 +120,9 @@ test.describe("F01 - Cadastro e login de usuário", () => {
     await expect(page.getByText("Maria Almeida")).toHaveCount(0);
   });
 
-  // Defeito encontrado (DEF-02): o campo type="email" do navegador aceita "ana@caresync" (sem ponto),
-  // mas a API (EmailStr do Pydantic) recusa com 422 e o app mostra a mensagem técnica em inglês.
-  // O backend não tem tratador para RequestValidationError (backend/app/main.py).
+  // defeito encontrado (DEF-02): o campo type="email" do navegador aceita "ana@caresync" (sem ponto), mas a 
+  // API (EmailStr do Pydantic) recusa com 422 e o app mostra a mensagem técnica em inglês. O backend n
+  //  tem tratador para RequestValidationError (backend/app/main.py)
   test("CT07b - e-mail sem domínio completo deve mostrar mensagem clara em português", async ({ page }) => {
     test.fail(true, "DEF-02: erro de validação da API aparece em inglês e com nome técnico do campo");
     const form = formCadastro(page);
