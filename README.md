@@ -39,11 +39,11 @@ flowchart LR
 
 | | |
 |:---:|:---:|
-| <img src="docs/prints/01-login.png" width="420"><br><sub>Login e cadastro</sub> | <img src="docs/prints/02-selecao-dispensador.png" width="420"><br><sub>Seleção do dispensador</sub> |
-| <img src="docs/prints/03-outros-dispensadores.png" width="420"><br><sub>Outros dispensadores cadastrados</sub> | <img src="docs/prints/04-visao-geral.png" width="420"><br><sub>Visão geral: Meu dispenser e Agenda do dia</sub> |
-| <img src="docs/prints/05-visao-geral-prescricoes.png" width="420"><br><sub>Visão geral: avisos e prescrições ativas</sub> | <img src="docs/prints/06-medicamentos.png" width="420"><br><sub>Medicamentos e controle de abastecimento</sub> |
-| <img src="docs/prints/07-historico.png" width="420"><br><sub>Histórico de doses</sub> | <img src="docs/prints/08-dispositivo.png" width="420"><br><sub>Monitoramento do dispositivo</sub> |
-| <img src="docs/prints/09-dispositivo-hardware.png" width="420"><br><sub>Gavetas, hardware e acesso compartilhado</sub> |  |
+| <img src="prints/01-login.png" width="420"><br><sub>Login e cadastro</sub> | <img src="prints/02-selecao-dispensador.png" width="420"><br><sub>Seleção do dispensador</sub> |
+| <img src="prints/03-outros-dispensadores.png" width="420"><br><sub>Outros dispensadores cadastrados</sub> | <img src="prints/04-visao-geral.png" width="420"><br><sub>Visão geral: Meu dispenser e Agenda do dia</sub> |
+| <img src="prints/05-visao-geral-prescricoes.png" width="420"><br><sub>Visão geral: avisos e prescrições ativas</sub> | <img src="prints/06-medicamentos.png" width="420"><br><sub>Medicamentos e controle de abastecimento</sub> |
+| <img src="prints/07-historico.png" width="420"><br><sub>Histórico de doses</sub> | <img src="prints/08-dispositivo.png" width="420"><br><sub>Monitoramento do dispositivo</sub> |
+| <img src="prints/09-dispositivo-hardware.png" width="420"><br><sub>Gavetas, hardware e acesso compartilhado</sub> |  |
 
 ---
 
