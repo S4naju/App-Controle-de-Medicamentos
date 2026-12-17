@@ -3,7 +3,7 @@ import { Api } from "../api";
 import { Icon, Marca, Toast, dataHora, idade, iniciais } from "../comum";
 
 // Tela essencial do fluxo: cada dispensador pertence a um paciente.
-export default function EscolhaDispensador({ usuario, dispositivos, pacientes, aoEscolher, aoSair, recarregar, toast, avisar }) {
+export default function EscolhaDispensador({ usuario, dispositivos, pacientes, aoEscolher, aoSair, recarregar, toast, avisar, aoVoltar, textoVoltar }) {
   const [modal, setModal] = useState(null); // "cadastrar"
   const [busca, setBusca] = useState("");
   const [disponiveis, setDisponiveis] = useState([]);
@@ -40,10 +40,18 @@ export default function EscolhaDispensador({ usuario, dispositivos, pacientes, a
       <div className="cs-entry-container">
         <div className="cs-auth-topbar">
           <Marca subtitulo={`Olá, ${usuario?.nome || ""}`} />
-          <button type="button" className="cs-back-link" onClick={aoSair}>
-            <Icon name="logout" size={18} />
-            <span>Sair da conta</span>
-          </button>
+          <div className="cs-topo-botoes">
+            {aoVoltar && (
+              <button type="button" className="cs-back-link" onClick={aoVoltar}>
+                <Icon name="arrow_back" size={16} />
+                <span>{textoVoltar}</span>
+              </button>
+            )}
+            <button type="button" className="cs-back-link" onClick={aoSair}>
+              <Icon name="logout" size={18} />
+              <span>Sair da conta</span>
+            </button>
+          </div>
         </div>
 
         <div className="cs-entry-title-block">

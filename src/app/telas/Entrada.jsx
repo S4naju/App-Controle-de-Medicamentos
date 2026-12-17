@@ -41,7 +41,7 @@ export default function Entrada({ aoEntrar, verExemplos }) {
   }
 
   return (
-    <div className="cs-entry-page">
+    <div className="cs-entry-page cs-entrada-centralizada">
       <Toast toast={toast} />
       <div className="cs-auth-container">
         <div className="cs-entry-header">

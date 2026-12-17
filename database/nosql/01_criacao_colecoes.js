@@ -1,15 +1,6 @@
-// =====================================================================
-// Care Sync - APD4 (Banco de Dados NoSQL) - 01: criacao das colecoes
-// SGBD: MongoDB 8 (local ou MongoDB Atlas) | Modelo: orientado a documentos
-//
-// Como executar (mongosh):
-//   mongosh "<SUA_URI_DO_ATLAS_OU_LOCAL>" --file database/nosql/01_criacao_colecoes.js
-//
-// O script e idempotente: apaga e recria as 3 colecoes do banco "caresync".
-// Nao coloque usuario/senha neste arquivo; passe a URI na linha de comando.
-// =====================================================================
-
-const NOME_BANCO = process.env.MONGODB_DB || 'caresync'; // nome do banco pode vir da variavel MONGODB_DB
+// executar: mongosh "<SUA_URI_DO_ATLAS_OU_LOCAL>" --file database/nosql/01_criacao_colecoes.js
+// nao coloque usuario/senha neste arquivo; passe a URI na linha de comando.
+const NOME_BANCO = process.env.MONGODB_DB || 'caresync'; 
 db = db.getSiblingDB(NOME_BANCO);
 
 const UUID_REGEX = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';

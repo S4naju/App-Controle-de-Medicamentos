@@ -26,8 +26,7 @@ button {
   min-height: 100vh;
 }
 
-/* SIDEBAR */
-
+/* MENU */
 .sidebar {
   width: 255px;
   min-height: 100vh;
@@ -144,8 +143,7 @@ button {
   color: #96a29b;
 }
 
-/* MAIN */
-
+/* PRINCIPAL */
 .main {
   flex: 1;
   min-width: 0;
@@ -229,8 +227,7 @@ button {
   border-radius: 9px;
 }
 
-/* STATISTICS */
-
+/* ESTATISTICAS */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -282,8 +279,7 @@ button {
   margin-top: 5px;
 }
 
-/* SECTIONS */
-
+/* SESSOES */
 .section-title {
   display: flex;
   align-items: center;
@@ -354,8 +350,7 @@ button {
   font-size: 12px;
 }
 
-/* MEDICINES */
-
+/* MEDICAMENTOS */
 .medicine-list, .history-card {
   background: #fff;
   border: 1px solid #e9eeeb;
@@ -434,8 +429,7 @@ button {
   line-height: 1.6;
 }
 
-/* BUTTONS */
-
+/* BOTOES */
 .primary-button {
   background: #397b59;
   color: #fff;
@@ -477,7 +471,6 @@ button {
 }
 
 /* FORM */
-
 .form-card {
   background: #fff;
   border: 1px solid #e9eeeb;
@@ -587,7 +580,6 @@ button {
 }
 
 /* DEVICE */
-
 .device-card {
   background: #fff;
   border: 1px solid #e9eeeb;
@@ -653,7 +645,6 @@ button {
 }
 
 /* FOOTER */
-
 footer {
   border-top: 1px solid #e9eeeb;
   background: #fff;
@@ -664,7 +655,6 @@ footer {
 }
 
 /* RESPONSIVE */
-
 @media (max-width: 900px) {
   .sidebar {
     width: 210px;
@@ -750,5 +740,17 @@ footer {
 
   .device-heading .status {
     margin-left: 0;
+  }
+}
+
+@media (min-width: 821px) {
+  .cs-entrada-centralizada {
+    align-items: center;
+    padding: 40px 20px;
+  }
+  .cs-entrada-centralizada .cs-demo-link {
+    display: flex;
+    margin-left: auto;
+    margin-right: auto;
   }
 }

@@ -1,19 +1,46 @@
 // Modal de receita (cadastro/edicao) e cartao de prescricao, usados na Home e em Medicamentos.
 import { useState } from "react";
 import { Api } from "./api";
-import { INTERVALOS, Icon, dataHora, hora, intervaloTexto, tempoNoDispensador } from "./comum";
+import { Icon, dataHora, hora, intervaloTexto, tempoNoDispensador } from "./comum";
+import { HorariosNoDispenser, RodaHorario, SeletorFrequencia, minParaTexto, primeiraLiberacao } from "./HorarioDose";
+import "./cadastro-home.css";
 
+// Minutos desde 00:00 da próxima hora cheia (horário inicial sugerido no cadastro).
 function proximaHoraCheia() {
-  const d = new Date();
-  d.setMinutes(0, 0, 0);
-  d.setHours(d.getHours() + 1);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  return ((new Date().getHours() + 1) % 24) * 60;
+}
+
+function minutosDoDia(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function textoLiberacao(d) {
+  const hoje = new Date();
+  const amanha = new Date(hoje);
+  amanha.setDate(hoje.getDate() + 1);
+  const dia = d.toDateString() === hoje.toDateString() ? "hoje"
+    : d.toDateString() === amanha.toDateString() ? "amanhã"
+    : d.toLocaleDateString("pt-BR");
+  return `${dia} às ${minParaTexto(d.getHours() * 60 + d.getMinutes())}`;
 }
 
 export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, fechar, aoSalvar, avisar }) {
-  const gavetas = dispositivo?.compartimento || [];
+  const gavetas = [...(dispositivo?.compartimento || [])]
+    .filter(g => g.ativo !== false)
+    .sort((a, b) => a.numero_compartimento - b.numero_compartimento);
+  const numeros = gavetas.map(g => g.numero_compartimento);
+  const faixaGavetas = !numeros.length
+    ? "nenhuma cadastrada"
+    : numeros.length === 1
+      ? `#${numeros[0]}`
+      : `#${numeros[0]} a #${numeros[numeros.length - 1]}`;
   const ocupante = id => medicamentos.find(m => m.abastecimento?.id_compartimento === id);
   const primeiraLivre = gavetas.find(g => !ocupante(g.id_compartimento));
+  // Sem gaveta livre: oferece a proxima (#maior + 1), criada junto com o cadastro.
+  const NOVA = "nova";
+  const numeroNova = (numeros.length ? numeros[numeros.length - 1] : 0) + 1;
+  const podeNova = Boolean(dispositivo?.id_dispositivo) && !primeiraLivre;
 
   const [form, setForm] = useState(
     editando
@@ -23,10 +50,11 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
           quantidade_dose: editando.tratamento.quantidade_dose,
           intervalo_minutos: editando.tratamento.intervalo_minutos,
           instrucoes_armazenamento: editando.instrucoes_armazenamento || "",
+          primeiro_min: minutosDoDia(editando.tratamento.proxima_dose_em),
         }
       : {
-          id_compartimento: primeiraLivre?.id_compartimento || "",
-          primeira_dose_em: proximaHoraCheia(),
+          id_compartimento: primeiraLivre?.id_compartimento || (podeNova ? NOVA : ""),
+          primeiro_min: proximaHoraCheia(),
           nome: "",
           dosagem: "",
           quantidade_dose: 1,
@@ -56,12 +84,14 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
         await Api.criarMedicamento({
           ...comum,
           id_paciente: idPaciente,
-          primeira_dose_em: new Date(form.primeira_dose_em).toISOString(),
-          id_compartimento: form.id_compartimento || null,
+          primeira_dose_em: primeiraLiberacao(form.primeiro_min, Number(form.intervalo_minutos)).toISOString(),
+          id_compartimento: form.id_compartimento && form.id_compartimento !== NOVA ? form.id_compartimento : null,
+          nova_gaveta_dispositivo: form.id_compartimento === NOVA ? dispositivo.id_dispositivo : null,
           quantidade_abastecida: form.id_compartimento ? Number(form.quantidade_abastecida) : null,
         });
         const g = gavetas.find(x => x.id_compartimento === form.id_compartimento);
-        avisar(g ? `${comum.nome} cadastrado na Gaveta #${g.numero_compartimento}!` : `${comum.nome} cadastrado!`);
+        const numero = form.id_compartimento === NOVA ? numeroNova : g?.numero_compartimento;
+        avisar(numero ? `${comum.nome} cadastrado na Gaveta #${numero}!` : `${comum.nome} cadastrado!`);
       }
       aoSalvar();
     } catch (err) {
@@ -73,7 +103,7 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
 
   return (
     <div className="cs-modal-overlay">
-      <div className="cs-modal-card">
+      <div className="cs-modal-card cs-modal-cadastro">
         <div className="cs-modal-header">
           <h3>{editando ? "Editar Prescrição" : "Cadastrar Novo Medicamento"}</h3>
           <button type="button" className="cs-icon-close" onClick={fechar}><Icon name="close" size={20} /></button>
@@ -84,7 +114,7 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
             {!editando && (
               <>
                 <label>
-                  Gaveta do Dispensador (#1 a #{gavetas.length || "?"})
+                  Gaveta do Dispensador ({faixaGavetas})
                   <select {...campo("id_compartimento")}>
                     <option value="">Colocar na gaveta depois</option>
                     {gavetas.map(g => {
@@ -95,11 +125,8 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
                         </option>
                       );
                     })}
+                    {podeNova && <option value={NOVA}>Gaveta #{numeroNova} (nova)</option>}
                   </select>
-                </label>
-                <label>
-                  Primeira dose
-                  <input required type="datetime-local" {...campo("primeira_dose_em")} />
                 </label>
               </>
             )}
@@ -116,21 +143,27 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
               Comprimidos por dose
               <input required type="number" min="1" max="20" {...campo("quantidade_dose")} />
             </label>
-            <label>
-              Intervalo entre doses
-              <select {...campo("intervalo_minutos", Number)}>
-                {INTERVALOS.map(i => <option key={i.minutos} value={i.minutos}>{i.texto}</option>)}
-                {!INTERVALOS.some(i => i.minutos === form.intervalo_minutos) && (
-                  <option value={form.intervalo_minutos}>{intervaloTexto(form.intervalo_minutos)}</option>
-                )}
-              </select>
-            </label>
             {!editando && form.id_compartimento && (
               <label>
                 Comprimidos colocados na gaveta
                 <input required type="number" min="1" max="1000" {...campo("quantidade_abastecida")} />
               </label>
             )}
+          </div>
+
+          <div className={`cs-horario-sec ${editando ? "so-frequencia" : ""}`}>
+            {!editando && (
+              <div className="cs-horario-bloco">
+                <span className="cs-horario-titulo">Primeiro horário</span>
+                <RodaHorario minutos={form.primeiro_min} aoMudar={v => setForm(f => ({ ...f, primeiro_min: v }))} />
+              </div>
+            )}
+            <div className="cs-horario-bloco">
+              <span className="cs-horario-titulo">Frequência</span>
+              <SeletorFrequencia valor={Number(form.intervalo_minutos)}
+                aoMudar={v => setForm(f => ({ ...f, intervalo_minutos: v }))} />
+              <HorariosNoDispenser primeiroMin={form.primeiro_min} intervalo={Number(form.intervalo_minutos)} />
+            </div>
           </div>
 
           <label>
@@ -140,8 +173,8 @@ export function ModalReceita({ dispositivo, idPaciente, medicamentos, editando, 
 
           {!editando && (
             <p className="cs-form-hint">
-              A primeira dose é liberada no horário escolhido. As próximas são agendadas pelo intervalo, a partir
-              da retirada confirmada pelo sensor.
+              Primeira liberação: <strong>{textoLiberacao(primeiraLiberacao(form.primeiro_min, Number(form.intervalo_minutos)))}</strong>.
+              As próximas seguem a frequência, a partir da retirada confirmada pelo sensor.
             </p>
           )}
 

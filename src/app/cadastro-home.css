@@ -1,0 +1,277 @@
+/*CADASTRO DE REMEDIO*/
+.cs-horario-sec {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.cs-horario-sec.so-frequencia { grid-template-columns: 1fr; }
+
+.cs-horario-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-horario-titulo {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.cs-roda {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  user-select: none;
+}
+
+.cs-roda-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cs-roda-vizinho {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  color: var(--text-muted);
+  padding: 2px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cs-roda-vizinho:hover { background: #f1f5f9; color: var(--text-dark); }
+
+.cs-roda-atual {
+  min-width: 84px;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  cursor: ns-resize;
+  outline: none;
+  touch-action: none;
+}
+.cs-roda-atual:focus-visible { box-shadow: 0 0 0 3px var(--primary-border); }
+
+.cs-roda-sep {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--text-dark);
+  align-self: center;
+  margin-top: -14px;
+}
+
+.cs-roda-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cs-freq {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.cs-freq > .material-symbols-outlined {
+  position: absolute;
+  left: 14px;
+  color: var(--primary);
+  pointer-events: none;
+}
+.cs-modal-form .cs-freq select {
+  width: 100%;
+  padding: 13px 14px 13px 44px;
+  border: 1.5px solid var(--primary);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-dark);
+  background-color: var(--surface, #fff);
+}
+
+.cs-horarios-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #dcf5e7;
+  border: 1px solid #c3ead3;
+}
+.cs-horarios-dia > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f6f47;
+}
+.cs-horarios-lista {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.cs-horarios-lista strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: #17603c;
+}
+
+@media (max-width: 600px) {
+  .cs-horario-sec { grid-template-columns: 1fr; }
+}
+
+/* ===== Página inicial: saudação, data e cartão "Meu dispenser" ===== */
+.cs-saudacao { margin-bottom: 16px; }
+.cs-saudacao h3 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin: 0 0 4px;
+}
+.cs-saudacao p {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.cs-meu-dispenser {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(16, 36, 62, .05);
+}
+.cs-meu-dispenser:hover { border-color: var(--primary-border); }
+
+.cs-md-topo {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+/* desenho simples do aparelho: wi-fi em cima e três gavetas */
+.cs-md-desenho {
+  width: 56px;
+  min-width: 56px;
+  height: 74px;
+  border: 2px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 6px 7px 8px;
+}
+.cs-md-desenho .material-symbols-outlined { margin-bottom: auto; }
+.cs-md-desenho span:not(.material-symbols-outlined) {
+  width: 100%;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.cs-md-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cs-md-info strong { font-size: 18px; font-weight: 800; color: var(--text-dark); }
+.cs-md-conexao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.cs-md-conexao.on { color: #1f8a52; }
+.cs-md-conexao.off { color: #c0392b; }
+.cs-md-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.cs-md-gavetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cs-md-gaveta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+}
+.cs-md-gaveta.cheia {
+  color: #1f6f47;
+  background: #e5f6ec;
+  border-color: #c3ead3;
+}
+
+/* Agenda do dia: relógio nas doses que ainda estão programadas */
+.cs-agenda-item.programado .cs-agenda-dot {
+  color: #64748b;
+  background: #f8fafc;
+}
+
+/* Modal de cadastro um pouco maior (mais espaço para o horário) */
+.cs-modal-card.cs-modal-cadastro {
+  max-width: 700px;
+  padding: 28px 30px;
+}
+.cs-modal-cadastro .cs-modal-form { gap: 16px; }
+.cs-modal-cadastro .cs-modal-grid { gap: 14px 18px; }
+.cs-modal-cadastro .cs-horario-sec { gap: 20px; }
+.cs-modal-cadastro .cs-roda { padding: 18px 14px 12px; }
+.cs-modal-cadastro .cs-roda-atual { min-width: 96px; font-size: 38px; padding: 14px 12px; }
+.cs-modal-cadastro .cs-roda-vizinho { font-size: 19px; }
+
+/* Ícone do cartão "Meu dispenser" (Google Material Symbols: memory, o mesmo do menu Dispositivo) */
+.cs-md-icone {
+  width: 64px;
+  min-width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cs-md-icone.off {
+  background: #f1f5f9;
+  color: #64748b;
+}

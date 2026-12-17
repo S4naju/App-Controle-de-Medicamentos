@@ -52,14 +52,41 @@ def obter(id_medicamento: str, sessao: Sessao = Depends(obter_sessao)):
     return receita
 
 
+def _criar_proxima_gaveta(id_dispositivo: str, dono: str) -> str:
+    """Cria a gaveta seguinte (maior numero + 1) do dispensador e devolve o id dela."""
+    with conexao_confiavel() as conn:
+        conn.execute("SELECT 1 FROM public.dispositivo WHERE id_dispositivo = %s FOR UPDATE", (id_dispositivo,))
+        nova = conn.execute(
+            """INSERT INTO public.compartimento (id_usuario, id_dispositivo, numero_compartimento, ativo)
+               SELECT %s, %s, COALESCE(MAX(numero_compartimento), 0) + 1, true
+                 FROM public.compartimento WHERE id_dispositivo = %s
+               RETURNING id_compartimento""",
+            (dono, id_dispositivo, id_dispositivo),
+        ).fetchone()
+    return str(nova["id_compartimento"])
+
+
 @router.post("", status_code=201)
 def criar(dados: ReceitaCriar, sessao: Sessao = Depends(obter_sessao)):
     paciente = sessao.db.table("paciente").select("id_usuario").eq("id_paciente", dados.id_paciente).execute().data
     if not paciente:
         raise HTTPException(status_code=404, detail="Paciente nao encontrado.")
     dono = paciente[0]["id_usuario"]
-    if (dados.id_compartimento is None) != (dados.quantidade_abastecida is None):
+    if dados.id_compartimento and dados.nova_gaveta_dispositivo:
+        raise HTTPException(status_code=400, detail="Escolha uma gaveta existente ou uma nova, nao as duas.")
+    quer_gaveta = bool(dados.id_compartimento or dados.nova_gaveta_dispositivo)
+    if quer_gaveta != (dados.quantidade_abastecida is not None):
         raise HTTPException(status_code=400, detail="Informe compartimento e quantidade juntos.")
+    if dados.nova_gaveta_dispositivo:
+        # Sob RLS: so enxerga o dispensador quem tem acesso a ele.
+        disp = (
+            sessao.db.table("dispositivo").select("id_dispositivo, id_usuario")
+            .eq("id_dispositivo", dados.nova_gaveta_dispositivo).execute().data
+        )
+        if not disp:
+            raise HTTPException(status_code=404, detail="Dispensador nao encontrado.")
+        if disp[0]["id_usuario"] != dono:
+            raise HTTPException(status_code=400, detail="O dispensador e o paciente pertencem a cadastros de donos diferentes.")
 
     med = sessao.db.table("medicamento").insert({
         "id_usuario": dono,
@@ -91,8 +118,11 @@ def criar(dados: ReceitaCriar, sessao: Sessao = Depends(obter_sessao)):
             (dono, trat["id_tratamento"], primeira),
         )
 
-    if dados.id_compartimento:
-        abastecer(sessao, med["id_medicamento"], dados.id_compartimento, dados.quantidade_abastecida)
+    id_compartimento = dados.id_compartimento
+    if dados.nova_gaveta_dispositivo:
+        id_compartimento = _criar_proxima_gaveta(dados.nova_gaveta_dispositivo, dono)
+    if id_compartimento:
+        abastecer(sessao, med["id_medicamento"], id_compartimento, dados.quantidade_abastecida)
 
     return obter(med["id_medicamento"], sessao)
 

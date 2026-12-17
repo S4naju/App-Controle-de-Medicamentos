@@ -33,6 +33,8 @@ class ReceitaCriar(BaseModel):
     data_fim: datetime | None = None
     # Opcional: ja abastecer um compartimento junto com o cadastro.
     id_compartimento: str | None = None
+    # Alternativa a id_compartimento: cria a proxima gaveta (#maior + 1) neste dispensador.
+    nova_gaveta_dispositivo: str | None = None
     quantidade_abastecida: int | None = Field(default=None, gt=0, le=1000)
 
 

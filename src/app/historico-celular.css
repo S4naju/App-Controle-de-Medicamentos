@@ -1,0 +1,245 @@
+/* Histórico de doses em cards agrupados por dia, menu inferior do celular e tela de Configurações. */
+
+/* ---------- Histórico: cards das doses ---------- */
+.cs-dose-dias {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.cs-dose-dia-titulo {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin: 0 0 10px;
+}
+
+.cs-dose-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cs-dose-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(16, 36, 62, 0.04);
+}
+
+.cs-dose-icone {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-dose-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cs-dose-info strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.cs-dose-info span {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.cs-dose-hora {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.cs-dose-hora strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-dark);
+  letter-spacing: 0.2px;
+}
+
+.cs-dose-hora span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Tomado no horário */
+.cs-dose-card.green .cs-dose-icone { background: var(--green-soft); color: var(--green); }
+.cs-dose-card.green .cs-dose-hora span { color: var(--green); }
+
+/* Tomado com atraso */
+.cs-dose-card.yellow .cs-dose-icone { background: var(--amber-soft); color: var(--amber); }
+.cs-dose-card.yellow .cs-dose-hora span { color: var(--amber); }
+
+/* Pendente (ainda dentro do horário) */
+.cs-dose-card.pending .cs-dose-icone { background: var(--amber-soft); color: #9a6a1f; }
+.cs-dose-card.pending .cs-dose-hora span { color: #8a5a12; }
+
+/* Passou do horário e não tomou / falha: card inteiro em vermelho */
+.cs-dose-card.red {
+  background: #fff5f5;
+  border-color: var(--red-border);
+}
+.cs-dose-card.red .cs-dose-icone { background: var(--red-soft); color: var(--red); }
+.cs-dose-card.red .cs-dose-hora span { color: var(--red); }
+
+/* ---------- Menu: itens só do computador / só do celular ---------- */
+.cs-nav-menu .so-celular {
+  display: none !important;
+}
+
+/* ---------- Tela Configurações ---------- */
+.cs-config-perfil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.cs-config-perfil strong { display: block; font-size: 15px; }
+.cs-config-perfil span { font-size: 12.5px; color: var(--text-muted); }
+
+.cs-config-lista {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.cs-config-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font: inherit;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+.cs-config-lista .cs-config-item:last-child { border-bottom: none; }
+.cs-config-item:hover { background: #f8fafc; }
+
+.cs-config-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-config-texto { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cs-config-texto strong { font-size: 14.5px; }
+.cs-config-texto small { font-size: 12px; color: var(--text-muted); }
+
+.cs-config-sair {
+  border: 1px solid var(--red-border);
+  border-radius: 14px;
+  color: var(--red);
+}
+.cs-config-sair .cs-config-icone { background: var(--red-soft); color: var(--red); }
+
+/* ---------- Botões de voltar ---------- */
+/* "← Configurações" acima da tela Dispositivo: só no celular, onde Dispositivo fica dentro de Configurações. */
+.cs-voltar-config {
+  display: none;
+}
+.cs-topo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 820px) {
+  .cs-nav-menu .so-computador {
+    display: none !important;
+  }
+  .cs-nav-menu .so-celular {
+    display: flex !important;
+  }
+  .cs-voltar-config {
+    display: block;
+    padding: 16px 18px 0;
+  }
+  .cs-topo-botoes {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .cs-topo-botoes .cs-back-link {
+    white-space: nowrap;
+    padding: 9px 12px;
+  }
+  .cs-voltar-config + .cs-content {
+    padding-top: 12px;
+  }
+
+  /* Barra inferior: Home, Histórico, +Remédio, Configurações */
+  .cs-sidebar {
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 10px rgba(16, 36, 62, 0.05);
+  }
+  .cs-nav-menu {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .cs-nav-menu button {
+    position: relative;
+    padding: 9px 2px 8px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 500;
+    gap: 5px;
+    color: #3b4a5e;
+    white-space: nowrap;
+  }
+  .cs-nav-menu button.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 800;
+  }
+  .cs-nav-menu .cs-nav-badge {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 22px);
+  }
+
+  .cs-dose-card {
+    padding: 13px 14px;
+  }
+  .cs-dose-info strong { font-size: 15.5px; }
+  .cs-dose-hora strong { font-size: 18px; }
+}
