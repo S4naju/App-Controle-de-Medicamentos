@@ -1,7 +1,4 @@
 /*
-  Care Sync - firmware do dispensador (ESP32), prototipo 4.0 ligado ao backend por MQTT.
-  Contrato dos topicos: docs/integracao-mqtt-esp32.md
-
   Hardware do prototipo 4.0:
     2 gavetas com servo (pinos 13 e 14), sensor de presenca IR no copo (pino 27),
     2 botoes (18 e 19), LED de espera (25), LED de notificacao (26) e buzzer (23).
@@ -10,16 +7,6 @@
   Bibliotecas (Arduino IDE > Gerenciar bibliotecas):
     PubSubClient (Nick O'Leary), ArduinoJson 7 (Benoit Blanchon), ESP32Servo (Kevin Harrington)
   Placa: "ESP32 Dev Module" (pacote esp32 da Espressif).
-
-  Comportamento:
-    - Dose do app com liberar_agora -> LED de notificacao + buzzer continuo + abre a gaveta por 4 s
-      + evento LIBERACAO.
-    - Sensor IR: depois de ficar livre, 3 leituras seguidas com presenca = paciente pegou o remedio
-      -> desliga o alerta + evento RETIRADA.
-    - Botao 1 / botao 2: abre a gaveta 1 / 2 na hora e liga o alerta, como no prototipo.
-      E uma abertura manual: nao gera evento no servidor (nao baixa estoque).
-    - Sem internet: libera pelo horario guardado da ultima lista de doses.
-    - Fila de eventos gravada na flash, reenviada ate o servidor confirmar.
 */
 #include <WiFi.h>
 #include <WiFiMulti.h>
@@ -31,32 +18,26 @@
 #include <time.h>
 #include <esp_mac.h>
 
-// ===================== CONFIGURACAO (preencha aqui) =====================
 // config.h do prototipo 4.0 com o broker EMQX ja preenchido. Falta o Wi-Fi e o token.
-// NAO envie este arquivo para o GitHub (ele tem a senha do broker).
 
-// ---------- Wi-Fi ----------
+// WIFI
 #define WIFI_SSID "Tela "
 #define WIFI_SENHA "Mmmm8184"
-// Segunda rede (usada se a primeira nao for encontrada). Para usar so uma rede, deixe igual a primeira.
 #define WIFI_SSID2 "Visitante"
 #define WIFI_SENHA2 "Bemvindo"
 #define WIFI_SSID3 "Galaxy S24+ de naju"
 #define WIFI_SENHA3 "gatosgatos"
 
-// ---------- Broker MQTT (EMQX Cloud > deployment > Overview / Access Control > Authentication) ----------
+// BROKER MQTT- EMQX
 #define MQTT_HOST "c3211e1f.aka.eu-central-1.emqxsl.com"
 #define MQTT_PORTA 8883                   // TLS; o certificado raiz esta mais abaixo
 #define MQTT_USUARIO "CareSync"
 #define MQTT_SENHA "12345678"
 
-// ---------- Identidade no Care Sync ----------
-// O dispensador e identificado pelo MAC do proprio ESP32 (lido sozinho no setup, nao precisa configurar).
-// O prototipo atual tem MAC B8:BB:11:5B:29:60 -> topicos caresync/B8BB115B2960/...
-// O token aparece no app depois de cadastrar o dispensador (tela Dispositivo > Mostrar token).
+// token do dispositivo
 #define DISP_TOKEN "141bad3e00f3a4e0b1bb0ead4182646373b742089c219c71d480d3ab28aff5d8"
 
-// ---------- Pinos (montagem do prototipo 4.0) ----------
+// PINAGEM
 #define BOTAO1 18
 #define BOTAO2 19
 #define SENSOR_IR 27
@@ -66,7 +47,7 @@
 #define NUM_COMPARTIMENTOS 2
 static const int PINOS_SERVO[NUM_COMPARTIMENTOS] = {13, 14};  // gaveta 1, gaveta 2
 
-// ---------- Ajustes ----------
+// AJUSTES
 #define SERVO_FECHADO 0
 #define SERVO_ABERTO 180
 #define TEMPO_ABERTO_MS 4000              // a gaveta volta sozinha depois disso
@@ -77,11 +58,8 @@ static const int PINOS_SERVO[NUM_COMPARTIMENTOS] = {13, 14};  // gaveta 1, gavet
 #define LEITURAS_AUSENCIA 6               // leituras seguidas SEM nada (a cada 50 ms) para valer que o objeto saiu
 #define FREQ_BUZINA 1000
 
-// ===================== CERTIFICADOS (nao mexer) =====================
-// Certificados raiz do broker MQTT.
-// EMQX Cloud (*.emqxsl.com, porta 8883): DigiCert Global Root CA (Serverless) e DigiCert Global Root G2.
-// Os dois vao juntos; o ESP32 aceita o servidor se ele for assinado por qualquer um.
-// Se trocar de broker, troque pelo certificado raiz dele.
+
+// CERTIFICADOS GERADO PELO SITE DO BROKER MQTT
 static const char CERTIFICADO_RAIZ[] PROGMEM = R"PEM(
 -----BEGIN CERTIFICATE-----
 MIIDrzCCApegAwIBAgIQCDvgVpBCRrGhdWrJWZHHSjANBgkqhkiG9w0BAQUFADBh
@@ -142,9 +120,8 @@ void tratarComando(JsonObject c);  // definida mais abaixo
 // vai nos topicos MQTT e o backend reconhece o aparelho por ele. Preenchido no setup().
 String macId;
 
-// ======================================================================
-// Utilidades
-// ======================================================================
+
+// UTILIDADES
 String topico(const char* sufixo) { return String("caresync/") + macId + "/" + sufixo; }
 
 bool relogioOk() { return time(nullptr) > 1700000000; }  // NTP ja sincronizou
@@ -180,9 +157,8 @@ time_t isoParaEpoch(const char* s) {
   return t;
 }
 
-// ======================================================================
-// Fila de eventos (HU05 / RNF03): gravada na flash, reenviada ate o servidor responder
-// ======================================================================
+
+// ALARME DE CONEXAO COM O BROKER/SITE
 JsonDocument fila;  // array de eventos pendentes
 uint32_t contador = 0;
 unsigned long ultimoEnvioFila = 0;
@@ -238,13 +214,13 @@ void novoEvento(const char* tipo, const char* idDispensacao, const char* detalhe
   enviarFila();
 }
 
-// Resposta do servidor em caresync/MAC/eventos/resultado
+// resposta do servidor em caresync/MAC/eventos/resultado
 void tratarResultadoEventos(JsonArray resultados) {
   bool mudou = false;
   for (JsonObject r : resultados) {
     const char* chave = r["chave_evento"] | "";
     const char* res = r["resultado"] | "";
-    // PROCESSADO, DUPLICADO e REJEITADO saem da fila. REJEITADO nao deve ser reenviado.
+    // PROCESSADO, DUPLICADO e REJEITADO saem da fila. REJEITADO nao deve ser reenviado
     if (strcmp(res, "REJEITADO") == 0) Serial.printf("Evento %s rejeitado: %s\n", chave, (const char*)(r["motivo"] | ""));
     JsonArray arr = fila.as<JsonArray>();
     for (int i = (int)arr.size() - 1; i >= 0; i--)
@@ -253,9 +229,8 @@ void tratarResultadoEventos(JsonArray resultados) {
   if (mudou) { salvarFila(); carregarFila(); }  // regrava e recarrega para liberar memoria
 }
 
-// ======================================================================
-// Botoes (com debounce), como no prototipo 4.0
-// ======================================================================
+
+// BOTOES - ativamos somente o 1
 struct Botao {
   byte pino;
   int estado;
@@ -269,7 +244,7 @@ Botao botoes[2] = {
 };
 const unsigned long tempoDebounce = 50;
 
-// Retorna true uma unica vez quando o botao e pressionado
+// simulacao de acionamento
 bool botaoPressionado(Botao &b) {
   bool pressionado = false;
   int leitura = digitalRead(b.pino);
@@ -287,9 +262,8 @@ bool botaoPressionado(Botao &b) {
   return pressionado;
 }
 
-// ======================================================================
-// Gavetas (servos). Abrem e voltam sozinhas depois de TEMPO_ABERTO_MS, sem travar o loop.
-// ======================================================================
+
+// GAVETAS - SERVOS
 bool servoAcionado[NUM_COMPARTIMENTOS] = {false};
 unsigned long inicioServo[NUM_COMPARTIMENTOS] = {0};
 
@@ -313,9 +287,8 @@ void fecharGavetasNoTempo() {
   }
 }
 
-// ======================================================================
-// Alerta (RF02): LED de notificacao + buzzer continuo ate o sensor IR ver o paciente
-// ======================================================================
+
+// ALERTA - buzzer
 bool alertaAtivo = false;
 bool sensorArmado = false;   // so vale presenca depois do sensor ficar livre
 int contadorPresenca = 0;
@@ -344,7 +317,7 @@ void desligarAlerta() {
   digitalWrite(LED_ESPERA, HIGH);
 }
 
-// Comando TESTAR_ALARME do app: 6 bipes curtos piscando o LED, depois volta ao estado anterior.
+// teste de comunicacao com o site - 6 bits
 void testarAlarme() {
   for (int i = 0; i < 6; i++) {
     digitalWrite(LED, HIGH); tone(BUZINA, FREQ_BUZINA); delay(200);
@@ -353,9 +326,8 @@ void testarAlarme() {
   if (alertaAtivo) ligarAlerta(true);
 }
 
-// ======================================================================
-// Copo de coleta + sensor de presenca IR (RF03)
-// ======================================================================
+
+// COPO DE COLETA + SENSOR DE PRESENCA IR 
 const int MAX_COPO = 8;
 String noCopo[MAX_COPO];  // id_dispensacao liberados e ainda nao retirados
 int qtdCopo = 0;
@@ -373,14 +345,14 @@ void verificarRetirada() {
   bool presenca = (digitalRead(SENSOR_IR) == IR_ATIVO);
 
   if (presenca) {
-    // Algo na frente do sensor (ja estava la ou acabou de chegar)
+    // algo na frente do sensor (ja estava la ou acabou de chegar)
     contadorAusencia = 0;
     if (contadorPresenca < LEITURAS_PRESENCA) contadorPresenca++;
     if (contadorPresenca >= LEITURAS_PRESENCA) sensorArmado = true;  // "sensorArmado" = ja viu algo
     return;
   }
 
-  // Nada na frente do sensor
+  // nada na frente do sensor
   contadorPresenca = 0;
   if (!sensorArmado) return;                          // ainda nao viu nada, continua o alerta
   if (++contadorAusencia < LEITURAS_AUSENCIA) return; // espera confirmar que o objeto saiu
@@ -391,11 +363,10 @@ void verificarRetirada() {
   desligarAlerta();
 }
 
-// ======================================================================
-// Liberacao das doses (RF02 / RF04)
-// ======================================================================
+
+// LIBERACAO DAS DOSES
 const int MAX_LIBERADAS = 16;
-String jaLiberadas[MAX_LIBERADAS];  // evita liberar duas vezes a mesma dose
+String jaLiberadas[MAX_LIBERADAS];  // evita liberar 2X a mesma dose
 int posLiberadas = 0;
 
 bool foiLiberada(const String& id) {
@@ -418,7 +389,7 @@ void liberarDose(const String& id, int compartimento) {
   }
 }
 
-// Copia local das proximas doses: se a internet cair, o ESP32 libera no horario mesmo assim.
+// copia local das proximas doses: se a internet cair, o ESP32 libera no horario mesmo assim.
 struct DoseLocal { String id; int compartimento; time_t quando; };
 const int MAX_DOSES = 8;
 DoseLocal doses[MAX_DOSES];
@@ -434,8 +405,7 @@ void tratarDoses(JsonDocument& doc) {
     if (d["liberar_agora"] | false) liberarDose(id, comp);
     else if (qtdDoses < MAX_DOSES) doses[qtdDoses++] = {id, comp, isoParaEpoch(d["data_hora_programada"] | "")};
   }
-  // Depois de reiniciar, o servidor lembra o que ainda esta no copo: acende o LED (sem buzzer)
-  // e volta a esperar o sensor IR.
+  // Depois de reiniciar, o servidor lembra o que ainda esta no copo: acende o LED (sem buzzer) e volta a esperar o sensor IR
   bool restaurou = false;
   for (JsonObject a : doc["aguardando_retirada"].as<JsonArray>()) {
     const char* id = a["id_dispensacao"] | "";
@@ -458,17 +428,15 @@ void liberarDosesSemInternet() {
     if (doses[i].quando && doses[i].quando <= agora) liberarDose(doses[i].id, doses[i].compartimento);
 }
 
-// ======================================================================
-// Comandos do app
-// ======================================================================
+
+// COMANDOS DO APP
 void tratarComando(JsonObject c) {
   const char* tipo = c["tipo"] | "";
   if (strcmp(tipo, "TESTAR_ALARME") == 0) testarAlarme();  // o prototipo tem um LED so, para as 2 gavetas
 }
 
-// ======================================================================
+
 // MQTT
-// ======================================================================
 void aoReceber(char* t, byte* payload, unsigned int tamanho) {
   String nome(t);
   JsonDocument doc;
@@ -479,8 +447,8 @@ void aoReceber(char* t, byte* payload, unsigned int tamanho) {
   else if (nome == topico("erro")) Serial.println("Servidor recusou: " + String((const char*)(doc["detail"] | "")));
 }
 
-// Avisa o backend "estou ligado": o app mostra o aparelho na tela de cadastro e guarda o IP atual.
-// Nao leva token, porque o aparelho pode ainda nao estar cadastrado.
+// avisa o backend "estou ligado": o app mostra o aparelho na tela de cadastro e guarda o IP atual.
+// nao leva token, pq o aparelho pode ainda nao estar cadastrado.
 void anunciar() {
   JsonDocument doc;
   doc["ip"] = WiFi.localIP().toString();
@@ -503,7 +471,7 @@ void conectarMqtt() {
   if (mqtt.connected() || millis() - ultimaTentativa < 5000) return;
   ultimaTentativa = millis();
   String status = topico("status");
-  // Last will: se o ESP32 cair, o broker publica "offline" sozinho.
+  // last will: se o ESP32 cair, o broker publica "offline" sozinho.
   if (!mqtt.connect(macId.c_str(), MQTT_USUARIO, MQTT_SENHA, status.c_str(), 1, true, "offline")) {
     Serial.printf("MQTT falhou, estado %d\n", mqtt.state());
     return;
@@ -519,13 +487,13 @@ void conectarMqtt() {
   enviarFila();
 }
 
-// ======================================================================
+// para pegar todas as redes configuradas
 WiFiMulti wifiMulti;
 
 void setup() {
   Serial.begin(115200);
 
-  // Servos nos timers 2 e 3, deixando o timer 0 livre para o buzzer
+  // servos nos timers 2 e 3, deixando o timer 0 livre para o buzzer
   ESP32PWM::allocateTimer(2);
   ESP32PWM::allocateTimer(3);
 
@@ -588,7 +556,7 @@ void loop() {
     if (fila.as<JsonArray>().size() > 0 && millis() - ultimoEnvioFila > 15000UL) enviarFila();  // reenvio
   }
 
-  // Cada botao abre a sua gaveta na hora (abertura manual, nao vai para o servidor)
+  // cada botao abre a sua gaveta na hora (abertura manual, nao vai para o servidor)
   for (int i = 0; i < 2 && i < NUM_COMPARTIMENTOS; i++) {
     if (botaoPressionado(botoes[i])) {
       abrirCompartimento(i + 1);
