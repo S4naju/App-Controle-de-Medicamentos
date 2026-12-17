@@ -77,7 +77,7 @@ O projeto está estruturado nos seguintes diretórios:
 - Publicação (Render + Vercel): `docs/deploy.md`.
 - database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados
 - database/nosql/ — Banco NoSQL em MongoDB (APD4): criação das coleções, carga, CRUD, sincronização com o PostgreSQL e evidências (documentação em `docs/APD4-banco-nosql.md`)
-- tests/ — Casos e códigos de teste da aplicação
+- tests/e2e/ — Testes E2E com Playwright (`npm run test:e2e`). Casos, procedimentos e relatório em `docs/testes/`
 
 ---
 
