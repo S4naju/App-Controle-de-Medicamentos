@@ -1,4 +1,4 @@
-# Care Sync - APD4 | sincronizar_postgres_mongo.py (PostgreSQL 16 com os scripts da APD1 -> MongoDB 8.3.18)
+# cópia do supabase para o mongo 
 # Executado em: 2026-12-16 16:50:33 UTC
 
 $ python database/nosql/sincronizar_postgres_mongo.py   #  1 execucao
