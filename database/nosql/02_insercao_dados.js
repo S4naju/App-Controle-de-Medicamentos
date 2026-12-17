@@ -1,5 +1,3 @@
-// mongosh "<URI>" --file database/nosql/02_insercao_dados.js
-//
 // usa os MSM identificadores (UUID) da carga relacional (database/Insercao_Dados.sql)
 // p os pacientes 1 a 6, assim cada documento aponta p as linhas correspondentes no PostgreSQL/Supabase.
 
