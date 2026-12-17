@@ -35,15 +35,41 @@ flowchart LR
 
 ---
 
-### Telas
+### Telas do Site:
 
-| | |
-|:---:|:---:|
-| <img src="prints/01-login.png" width="420"><br><sub>Login e cadastro</sub> | <img src="prints/02-selecao-dispensador.png" width="420"><br><sub>Seleção do dispensador</sub> |
-| <img src="prints/03-outros-dispensadores.png" width="420"><br><sub>Outros dispensadores cadastrados</sub> | <img src="prints/04-visao-geral.png" width="420"><br><sub>Visão geral: Meu dispenser e Agenda do dia</sub> |
-| <img src="prints/05-visao-geral-prescricoes.png" width="420"><br><sub>Visão geral: avisos e prescrições ativas</sub> | <img src="prints/06-medicamentos.png" width="420"><br><sub>Medicamentos e controle de abastecimento</sub> |
-| <img src="prints/07-historico.png" width="420"><br><sub>Histórico de doses</sub> | <img src="prints/08-dispositivo.png" width="420"><br><sub>Monitoramento do dispositivo</sub> |
-| <img src="prints/09-dispositivo-hardware.png" width="420"><br><sub>Gavetas, hardware e acesso compartilhado</sub> |  |
+<table>
+  <tr>
+    <th align="center">Login</th>
+    <th align="center">Seleção do dispensador</th>
+    <th align="center">Outros dispensadores</th>
+    <th align="center">Visão geral</th>
+    <th align="center">Prescrições ativas</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="prints/01-login.png"><img src="prints/01-login.png" width="180" alt="Login"></a></td>
+    <td align="center" valign="top"><a href="prints/02-selecao-dispensador.png"><img src="prints/02-selecao-dispensador.png" width="180" alt="Seleção do dispensador"></a></td>
+    <td align="center" valign="top"><a href="prints/03-outros-dispensadores.png"><img src="prints/03-outros-dispensadores.png" width="180" alt="Outros dispensadores"></a></td>
+    <td align="center" valign="top"><a href="prints/04-visao-geral.png"><img src="prints/04-visao-geral.png" width="180" alt="Visão geral"></a></td>
+    <td align="center" valign="top"><a href="prints/05-visao-geral-prescricoes.png"><img src="prints/05-visao-geral-prescricoes.png" width="180" alt="Prescrições ativas"></a></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th align="center">Medicamentos</th>
+    <th align="center">Histórico</th>
+    <th align="center">Dispositivo</th>
+    <th align="center">Hardware e acessos</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="prints/06-medicamentos.png"><img src="prints/06-medicamentos.png" width="180" alt="Medicamentos"></a></td>
+    <td align="center" valign="top"><a href="prints/07-historico.png"><img src="prints/07-historico.png" width="180" alt="Histórico"></a></td>
+    <td align="center" valign="top"><a href="prints/08-dispositivo.png"><img src="prints/08-dispositivo.png" width="180" alt="Dispositivo"></a></td>
+    <td align="center" valign="top"><a href="prints/09-dispositivo-hardware.png"><img src="prints/09-dispositivo-hardware.png" width="180" alt="Hardware e acessos"></a></td>
+  </tr>
+</table>
+
+<sub>Clique em um print para ver em tamanho real.</sub>
 
 ---
 
