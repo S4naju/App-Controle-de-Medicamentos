@@ -180,4 +180,8 @@ só o selo diferencia as duas situações.
 | HU06 | Novo abastecimento atualiza o ativo | CT25, CT26 | PT06 | F04-prazo-7-dias.spec.js | Aprovado |
 | HU04 (RN03) | Consulta do histórico | CT27, CT28, CT29 | PT07 | F05-historico-alertas.spec.js | Aprovado |
 | RF07 | Alerta crítico de atraso | CT30, CT31 | PT07 | F05-historico-alertas.spec.js | Aprovado |
+<<<<<<< HEAD
 | HU06, HU08, RN | Limites exatos no backend | UT (29 casos) | — | backend/tests/test_valores_limite.py | Aprovado |
+=======
+| HU06, HU08, RN | Limites exatos no backend | UT (29 casos) | — | backend/tests/test_valores_limite.py | Aprovado |
+>>>>>>> b9465217e07fc0cb40a6f7591c9756f05ed4c972
