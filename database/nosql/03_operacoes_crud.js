@@ -1,8 +1,6 @@
 // mongosh "<URI>" --file database/nosql/03_operacoes_crud.js
-//
 // cada bloco tem um ID (C = create, R = read, U = update, D = delete) q e o msm usado na 
-// documentacao tecnica (docs/APD4-banco-nosql.md). Execute 01 e 02 antes. O script pode ser 
-// executado varias vezes: ele limpa o paciente de demonstracao (paciente 7) no inicio
+// documentacao tecnica (docs/APD4-banco-nosql.md).
 db = db.getSiblingDB(process.env.MONGODB_DB || 'caresync');
 
 const uid = (prefixo, n) => `${prefixo}-0000-4000-8000-${String(n).padStart(12, '0')}`;

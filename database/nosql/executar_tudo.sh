@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# executa os scripts da APD4 em ordem e grava a saida de cada um em evidencias/
 # uso: ./executar_tudo.sh "mongodb+srv://usuario:senha@cluster.mongodb.net"   (ou mongodb://127.0.0.1:27017)
 set -euo pipefail
 URI="${1:-${MONGODB_URI:-mongodb://127.0.0.1:27017}}"

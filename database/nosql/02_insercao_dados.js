@@ -2,8 +2,6 @@
 //
 // usa os MSM identificadores (UUID) da carga relacional (database/Insercao_Dados.sql)
 // p os pacientes 1 a 6, assim cada documento aponta p as linhas correspondentes no PostgreSQL/Supabase.
-// Diferenca proposital: o limite de armazenamento segue a regra do projeto (data do abastecimento + 7 dias), 
-// p as consultas de vencimento terem casos reais. Execute 01_criacao_colecoes.js antes
 
 db = db.getSiblingDB(process.env.MONGODB_DB || 'caresync');
 
