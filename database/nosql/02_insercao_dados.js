@@ -1,15 +1,9 @@
-// =====================================================================
-// Care Sync - APD4 (Banco de Dados NoSQL) - 02: carga inicial de dados
+// mongosh "<URI>" --file database/nosql/02_insercao_dados.js
 //
-//   mongosh "<URI>" --file database/nosql/02_insercao_dados.js
-//
-// Usa os MESMOS identificadores (UUID) da carga relacional
-// (database/Insercao_Dados.sql) para os pacientes 1 a 6, assim cada
-// documento aponta para as linhas correspondentes no PostgreSQL/Supabase.
-// Diferenca proposital: o limite de armazenamento segue a regra do projeto
-// (data do abastecimento + 7 dias), para as consultas de vencimento terem
-// casos reais. Execute 01_criacao_colecoes.js antes.
-// =====================================================================
+// usa os MSM identificadores (UUID) da carga relacional (database/Insercao_Dados.sql)
+// p os pacientes 1 a 6, assim cada documento aponta p as linhas correspondentes no PostgreSQL/Supabase.
+// Diferenca proposital: o limite de armazenamento segue a regra do projeto (data do abastecimento + 7 dias), 
+// p as consultas de vencimento terem casos reais. Execute 01_criacao_colecoes.js antes
 
 db = db.getSiblingDB(process.env.MONGODB_DB || 'caresync');
 
@@ -26,7 +20,7 @@ const remedios = [
   ['Losartana potassica', '50 mg'], ['Metformina', '850 mg'], ['Atenolol', '25 mg'],
   ['Omeprazol', '20 mg'], ['Sinvastatina', '20 mg'], ['Anlodipino', '5 mg']
 ];
-// Segundo medicamento de alguns pacientes (mostra o relacionamento 1:N embutido).
+// segundo medicamento de alguns pacientes (mostra o relacionamento 1:N embutido)
 const extras = {
   1: { n: 21, nome: 'Dipirona', dosagem: '500 mg', abastecidoHaMin: 6.5 * DIA },   // vence em ~12 h
   3: { n: 22, nome: 'Vitamina D', dosagem: '2000 UI', abastecidoHaMin: 8 * DIA }   // ja passou dos 7 dias
@@ -34,7 +28,7 @@ const extras = {
 const INSTRUCAO = 'Manter em local seco, protegido da luz e em temperatura ambiente, conforme bula.';
 const INTERVALOS = [360, 480, 720, 1440];
 
-// Permite rodar de novo sem erro de chave duplicada.
+// permite rodar de novo sem erro de chave duplicada
 db.prontuarios.deleteMany({});
 db.dispensacoes.deleteMany({});
 db.telemetria_ambiente.deleteMany({});
@@ -69,7 +63,7 @@ function medicamento(n, nome, dosagem, numeroCompartimento, abastecidoHaMin, g) 
   };
 }
 
-// ---------------- prontuarios ----------------
+// PRONTUARIOS
 const prontuarios = [];
 for (let g = 1; g <= 6; g++) {
   const meds = [medicamento(g, remedios[g - 1][0], remedios[g - 1][1], 1, g * DIA, g)];
@@ -94,8 +88,8 @@ for (let g = 1; g <= 6; g++) {
 const r1 = db.prontuarios.insertMany(prontuarios);
 print(`prontuarios inseridos: ${Object.keys(r1.insertedIds).length}`);
 
-// ---------------- dispensacoes ----------------
-// 4 doses por medicamento nas ultimas horas, com status variados.
+// DISPENSACOES
+// 4 doses por medicamento nas ultimas horas, com status variados
 const TIPOS_ALERTA = {
   RETIRADA_COM_ATRASO: ['ATRASO_RETIRADA', 'A retirada da dose ocorreu fora do prazo previsto.'],
   FALHA: ['FALHA_DISPENSACAO', 'O dispositivo registrou uma falha durante a dispensacao.'],
@@ -149,9 +143,9 @@ for (const p of prontuarios) {
 const r2 = db.dispensacoes.insertMany(dispensacoes);
 print(`dispensacoes inseridas: ${Object.keys(r2.insertedIds).length}`);
 
-// ---------------- telemetria_ambiente ----------------
-// 1 leitura a cada 30 min nas ultimas 24 h para cada dispensador.
-// Dispensador 4 fica num comodo umido (umidade acima do limite de 70%).
+// TELEMETRIA_AMBIENTE 
+// 1 leitura a cada 30 min nas ultimas 24h p cada dispensador
+// Dispensador 4 fica num comodo umido (umidade acima do limite de 70%)
 const leituras = [];
 for (const p of prontuarios) {
   const g = parseInt(p._id.slice(-2), 10);

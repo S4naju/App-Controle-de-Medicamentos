@@ -1,5 +1,5 @@
 // executar: mongosh "<SUA_URI_DO_ATLAS_OU_LOCAL>" --file database/nosql/01_criacao_colecoes.js
-// nao coloque usuario/senha neste arquivo; passe a URI na linha de comando.
+// NAO coloque usuario/senha neste arquivo; passe a URI na linha de comando.
 const NOME_BANCO = process.env.MONGODB_DB || 'caresync'; 
 db = db.getSiblingDB(NOME_BANCO);
 
@@ -10,12 +10,8 @@ for (const nome of ['prontuarios', 'dispensacoes', 'telemetria_ambiente']) {
   if (db.getCollectionNames().includes(nome)) db.getCollection(nome).drop();
 }
 
-// ---------------------------------------------------------------------
-// 1) prontuarios  (Abordagem 1 - mapeamento da base relacional)
-//    1 documento por paciente. Junta as tabelas paciente, usuario,
-//    vinculo_dispositivo + dispositivo, medicamento (1:N), tratamento (1:N)
-//    e abastecimento + compartimento. _id = id_paciente do PostgreSQL.
-// ---------------------------------------------------------------------
+// 1)prontuarios: 1 documento por paciente. Junta as tabelas paciente, usuario, vinculo_dispositivo + dispositivo,
+// medicamento (1:N), tratamento (1:N) e abastecimento + compartimento. _id = id_paciente do PostgreSQL.
 db.createCollection('prontuarios', {
   validationLevel: 'strict',
   validationAction: 'error',
@@ -122,13 +118,8 @@ db.prontuarios.createIndex(
 );
 db.prontuarios.createIndex({ 'medicamentos.nome': 1 }, { name: 'ix_prontuario_nome_medicamento' });
 
-// ---------------------------------------------------------------------
-// 2) dispensacoes  (Abordagem 1 - mapeamento da base relacional)
-//    1 documento por dispensacao, com os alertas (1:N) e as visualizacoes
-//    de cada alerta (N:N usuario x alerta) aninhados. Guarda uma copia
-//    resumida do paciente e do medicamento (padrao "referencia estendida")
-//    para o historico nao precisar de JOIN. _id = id_dispensacao.
-// ---------------------------------------------------------------------
+// 2) dispensacoes: 1 documento por dispensacao, com os alertas (1:N) e as visualizacoes de cada alerta (N:N usuario x alerta) aninhados.
+// Guarda uma copia resumida do paciente e do medicamento (padrao "referencia estendida") p o historico nao precisar de JOIN. _id = id_dispensacao
 db.createCollection('dispensacoes', {
   validator: {
     $jsonSchema: {
@@ -180,8 +171,7 @@ db.createCollection('dispensacoes', {
           }
         }
       },
-      // Mesmas regras dos CHECK da tabela dispensacao:
-      // retirada confirmada pelo sensor exige data de retirada.
+      // msm regras dos CHECK da tabela dispensacao: retirada confirmada pelo sensor exige data de retirada
       not: { properties: { retirada_confirmada_sensor: { enum: [true] }, data_hora_retirada: { bsonType: 'null' } }, required: ['retirada_confirmada_sensor', 'data_hora_retirada'] }
     }
   }
@@ -197,13 +187,9 @@ db.dispensacoes.createIndex(
   { name: 'ix_dispensacao_prazo_pendente', partialFilterExpression: { status: 'LIBERADA' } }
 );
 
-// ---------------------------------------------------------------------
-// 3) telemetria_ambiente  (Abordagem 2 - dado novo, complementar)
-//    O ESP32 publica temperatura, umidade e indice UV a cada 60 s
-//    (topico MQTT caresync/MAC/telemetria). Hoje o backend so guarda a
-//    ULTIMA leitura em memoria; aqui guardamos o historico numa colecao
-//    de serie temporal, que apaga sozinha as leituras com mais de 90 dias.
-// ---------------------------------------------------------------------
+// 3)telemetria_ambiente: o ESP32 publica temperatura, umidade e indice UV a cada 60 s (topico MQTT caresync/MAC/telemetria). 
+// Hoje o backend so guarda a ULTIMA leitura em memoria; aqui guardamos o historico numa colecao de serie temporal, q
+//  apaga sozinha as leituras com + de 90 dias
 db.createCollection('telemetria_ambiente', {
   timeseries: { timeField: 'medido_em', metaField: 'dispositivo', granularity: 'minutes' },
   expireAfterSeconds: 60 * 60 * 24 * 90

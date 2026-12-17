@@ -1,12 +1,12 @@
 # Care Sync - APD4 | sincronizar_postgres_mongo.py (PostgreSQL 16 com os scripts da APD1 -> MongoDB 8.3.18)
 # Executado em: 2026-12-16 16:50:33 UTC
 
-$ python database/nosql/sincronizar_postgres_mongo.py   # 1a execucao
+$ python database/nosql/sincronizar_postgres_mongo.py   #  1 execucao
 Lido do PostgreSQL: pacientes=20, vinculos=20, medicamentos=20, tratamentos=20, abastecimentos=20, dispensacoes=20, alertas=20, visualizacoes=20
 prontuarios: 20 inseridos, 0 atualizados, 0 sem mudanca
 dispensacoes: 20 inseridos, 0 atualizados, 0 sem mudanca
 
-$ python database/nosql/sincronizar_postgres_mongo.py   # 2a execucao (idempotente: atualiza, nao duplica)
+$ python database/nosql/sincronizar_postgres_mongo.py   # 2 execucao (idempotente: atualiza, nao duplica)
 Lido do PostgreSQL: pacientes=20, vinculos=20, medicamentos=20, tratamentos=20, abastecimentos=20, dispensacoes=20, alertas=20, visualizacoes=20
 prontuarios: 0 inseridos, 20 atualizados, 0 sem mudanca
 dispensacoes: 0 inseridos, 0 atualizados, 20 sem mudanca

@@ -1,14 +1,8 @@
-// =====================================================================
-// Care Sync - APD4 (Banco de Dados NoSQL) - 03: operacoes CRUD
+// mongosh "<URI>" --file database/nosql/03_operacoes_crud.js
 //
-//   mongosh "<URI>" --file database/nosql/03_operacoes_crud.js
-//
-// Cada bloco tem um ID (C = create, R = read, U = update, D = delete) que
-// e o mesmo usado na documentacao tecnica (docs/APD4-banco-nosql.md).
-// Execute 01 e 02 antes. O script pode ser executado varias vezes:
-// ele limpa o paciente de demonstracao (paciente 7) no inicio.
-// =====================================================================
-
+// cada bloco tem um ID (C = create, R = read, U = update, D = delete) q e o msm usado na 
+// documentacao tecnica (docs/APD4-banco-nosql.md). Execute 01 e 02 antes. O script pode ser 
+// executado varias vezes: ele limpa o paciente de demonstracao (paciente 7) no inicio
 db = db.getSiblingDB(process.env.MONGODB_DB || 'caresync');
 
 const uid = (prefixo, n) => `${prefixo}-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -21,7 +15,7 @@ function etapa(id, titulo) {
   print('='.repeat(72));
 }
 
-// Ids usados na demonstracao
+// IDS usados na demonstracao
 const PACIENTE_NOVO = uid('20000000', 7);
 const RESPONSAVEL_NOVO = uid('10000000', 7);
 const DISPOSITIVO_NOVO = uid('30000000', 7);
@@ -31,14 +25,13 @@ const MED_EXTRA = uid('60000000', 23);
 const TRAT_NOVO = uid('80000000', 7);
 const DISP_NOVA = uid('90000000', 700);
 
-// limpeza para permitir reexecucao
+// limpeza p permitir reexecucao
 db.prontuarios.deleteOne({ _id: PACIENTE_NOVO });
 db.dispensacoes.deleteMany({ 'paciente.id_paciente': PACIENTE_NOVO });
 db.telemetria_ambiente.deleteMany({ 'dispositivo.mac_address': MAC_NOVO });
 
-// ---------------------------------------------------------------------
+
 // CREATE
-// ---------------------------------------------------------------------
 etapa('C1', 'Cadastrar paciente com dispensador e primeiro medicamento (insertOne)');
 const abastecidoEm = new Date(agora.getTime() - 2 * 60 * MIN);
 mostrar(db.prontuarios.insertOne({
@@ -136,9 +129,8 @@ try {
   print(`Regras violadas (resumo): ${regras.match(/"propertyName":"[a-z_]+"/g).join(', ')}`);
 }
 
-// ---------------------------------------------------------------------
+
 // READ
-// ---------------------------------------------------------------------
 etapa('R1', 'Consultar o prontuario completo de um paciente (findOne + projecao)');
 mostrar(db.prontuarios.findOne(
   { _id: PACIENTE_NOVO },
@@ -226,9 +218,8 @@ mostrar(db.prontuarios.aggregate([
   { $sort: { restante: 1 } }
 ]).toArray());
 
-// ---------------------------------------------------------------------
+
 // UPDATE
-// ---------------------------------------------------------------------
 etapa('U1', 'Sensor confirmou a retirada: atualiza a dispensacao e baixa o estoque ($set + $inc com arrayFilters)');
 const retiradaEm = new Date();
 mostrar(db.dispensacoes.updateOne(
@@ -287,9 +278,8 @@ mostrar(db.prontuarios.updateOne(
   { $set: { 'dispositivo.status_conexao': 'ONLINE', 'dispositivo.ultimo_contato': new Date() } }
 ));
 
-// ---------------------------------------------------------------------
+
 // DELETE
-// ---------------------------------------------------------------------
 etapa('D1', 'Remover do prontuario um medicamento suspenso pelo medico ($pull)');
 mostrar(db.prontuarios.updateOne(
   { _id: PACIENTE_NOVO },

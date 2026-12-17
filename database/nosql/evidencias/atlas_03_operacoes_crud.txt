@@ -3,17 +3,15 @@
 # MongoDB: 8.0.40-patch-1d3ae863dea
 
 
-========================================================================
-C1 - Cadastrar paciente com dispensador e primeiro medicamento (insertOne)
-========================================================================
+C1 - cadastrar paciente com dispensador e primeiro medicamento (insertOne)
 {
   acknowledged: true,
   insertedId: '20000000-0000-4000-8000-000000000007'
 }
 
-========================================================================
-C2 - Adicionar um novo medicamento ao prontuario ($push no array embutido)
-========================================================================
+---------------------------------------------------------------------------------
+
+C2 - adicionar um novo medicamento ao prontuario ($push no array embutido)
 {
   acknowledged: true,
   insertedId: null,
@@ -22,17 +20,17 @@ C2 - Adicionar um novo medicamento ao prontuario ($push no array embutido)
   upsertedCount: 0
 }
 
-========================================================================
-C3 - Registrar a liberacao de uma dose pelo ESP32 (insertOne em dispensacoes)
-========================================================================
+---------------------------------------------------------------------------------
+
+C3 - registrar a liberacao de uma dose pelo ESP32 (insertOne em dispensacoes)
 {
   acknowledged: true,
   insertedId: '90000000-0000-4000-8000-000000000700'
 }
 
-========================================================================
-C4 - Gravar leituras de telemetria recebidas via MQTT (insertMany na serie temporal)
-========================================================================
+---------------------------------------------------------------------------------
+
+C4 - gravar leituras de telemetria recebidas via MQTT (insertMany na serie temporal)
 {
   acknowledged: true,
   insertedIds: {
@@ -42,15 +40,16 @@ C4 - Gravar leituras de telemetria recebidas via MQTT (insertMany na serie tempo
   }
 }
 
-========================================================================
-C5 - Validacao do esquema: insercao invalida deve ser REJEITADA
-========================================================================
-Rejeitado como esperado -> codigo 121: Document failed validation
-Regras violadas (resumo): "propertyName":"dispositivo", "propertyName":"mac_address", "propertyName":"status_conexao"
+---------------------------------------------------------------------------------
 
-========================================================================
-R1 - Consultar o prontuario completo de um paciente (findOne + projecao)
-========================================================================
+C5 - validacao do esquema: insercao invalida deve ser REJEITADA
+
+rejeitado como esperado -> codigo 121: Document failed validation
+regras violadas (resumo): "propertyName":"dispositivo", "propertyName":"mac_address", "propertyName":"status_conexao"
+
+---------------------------------------------------------------------------------
+
+R1 - consultar o prontuario completo de um paciente (findOne + projecao)
 {
   _id: '20000000-0000-4000-8000-000000000007',
   nome: 'Fernanda Souza',
@@ -82,9 +81,9 @@ R1 - Consultar o prontuario completo de um paciente (findOne + projecao)
   ]
 }
 
-========================================================================
-R2 - Regra dos 7 dias: medicamentos vencidos ou vencendo nas proximas 24 h
-========================================================================
+---------------------------------------------------------------------------------
+
+R2 - regra dos 7 dias: medicamentos vencidos ou vencendo nas proximas 24h
 [
   {
     paciente: 'Ana Santos',
@@ -112,9 +111,9 @@ R2 - Regra dos 7 dias: medicamentos vencidos ou vencendo nas proximas 24 h
   }
 ]
 
-========================================================================
-R3 - Buscar pacientes que usam um medicamento pelo nome (regex, sem diferenciar maiusculas)
-========================================================================
+---------------------------------------------------------------------------------
+
+R3 - buscar pacientes q usam um medicamento pelo nome (regex, sem diferenciar maiusculas)
 [
   {
     paciente: 'Maria Oliveira',
@@ -123,9 +122,9 @@ R3 - Buscar pacientes que usam um medicamento pelo nome (regex, sem diferenciar 
   }
 ]
 
-========================================================================
-R4 - Historico das 5 ultimas dispensacoes de um paciente (sem JOIN)
-========================================================================
+---------------------------------------------------------------------------------
+
+R4 - historico das 5 ultimas dispensacoes de um paciente (sem JOIN)
 [
   {
     medicamento: {
@@ -169,9 +168,9 @@ R4 - Historico das 5 ultimas dispensacoes de um paciente (sem JOIN)
   }
 ]
 
-========================================================================
-R5 - Taxa de adesao por paciente (doses retiradas / doses programadas)
-========================================================================
+---------------------------------------------------------------------------------
+
+R5 - taxa de adesao por paciente (doses retiradas / doses programadas)
 [
   {
     _id: 'Fernanda Souza',
@@ -231,9 +230,9 @@ R5 - Taxa de adesao por paciente (doses retiradas / doses programadas)
   }
 ]
 
-========================================================================
-R6 - Alertas ainda nao visualizados pelo responsavel de cada paciente
-========================================================================
+---------------------------------------------------------------------------------
+
+R6 - alertas ainda nao visualizados pelo responsavel de cada paciente
 [
   {
     paciente: 'Luciana Costa',
@@ -272,9 +271,9 @@ R6 - Alertas ainda nao visualizados pelo responsavel de cada paciente
   }
 ]
 
-========================================================================
-R7 - Condicoes de conservacao nas ultimas 24 h por dispensador (telemetria)
-========================================================================
+---------------------------------------------------------------------------------
+
+R7 - condicoes de conservacao nas ultimas 24 h por dispensador (telemetria)
 [
   {
     _id: '24:6F:28:00:00:01',
@@ -348,9 +347,9 @@ R7 - Condicoes de conservacao nas ultimas 24 h por dispensador (telemetria)
   }
 ]
 
-========================================================================
-R8 - Estoque baixo: compartimentos com 10 comprimidos ou menos
-========================================================================
+---------------------------------------------------------------------------------
+
+R8 - estoque baixo: compartimentos com 10 comprimidos ou menos
 [
   {
     paciente: 'Fernanda Souza',
@@ -379,9 +378,9 @@ R8 - Estoque baixo: compartimentos com 10 comprimidos ou menos
   }
 ]
 
-========================================================================
-U1 - Sensor confirmou a retirada: atualiza a dispensacao e baixa o estoque ($set + $inc com arrayFilters)
-========================================================================
+---------------------------------------------------------------------------------
+
+U1 - sensor confirmou a retirada: atualiza a dispensacao e baixa o estoque ($set + $inc com arrayFilters)
 {
   acknowledged: true,
   insertedId: null,
@@ -404,9 +403,9 @@ U1 - Sensor confirmou a retirada: atualiza a dispensacao e baixa o estoque ($set
   }
 ]
 
-========================================================================
-U2 - Pausar um tratamento (atualizacao em array aninhado)
-========================================================================
+---------------------------------------------------------------------------------
+
+U2 - pausar um tratamento (atualizacao em array aninhado)
 {
   acknowledged: true,
   insertedId: null,
@@ -415,9 +414,9 @@ U2 - Pausar um tratamento (atualizacao em array aninhado)
   upsertedCount: 0
 }
 
-========================================================================
-U3 - Reabastecer o compartimento vencido e renovar o prazo de 7 dias
-========================================================================
+---------------------------------------------------------------------------------
+
+U3 - reabastecer o compartimento vencido e renovar o prazo de 7 dias
 {
   acknowledged: true,
   insertedId: null,
@@ -426,9 +425,9 @@ U3 - Reabastecer o compartimento vencido e renovar o prazo de 7 dias
   upsertedCount: 0
 }
 
-========================================================================
-U4 - Marcar um alerta como visualizado pelo responsavel ($addToSet no array do alerta)
-========================================================================
+---------------------------------------------------------------------------------
+
+U4 - marcar um alerta como visualizado pelo responsavel ($addToSet no array do alerta)
 {
   acknowledged: true,
   insertedId: null,
@@ -437,9 +436,10 @@ U4 - Marcar um alerta como visualizado pelo responsavel ($addToSet no array do a
   upsertedCount: 0
 }
 
-========================================================================
-U5 - Dispensador voltou a se comunicar: status ONLINE e ultimo contato
-========================================================================
+---------------------------------------------------------------------------------
+
+U5 - dispensador voltou a se comunicar: status ONLINE e ultimo contato
+{
 {
   acknowledged: true,
   insertedId: null,
@@ -448,9 +448,9 @@ U5 - Dispensador voltou a se comunicar: status ONLINE e ultimo contato
   upsertedCount: 0
 }
 
-========================================================================
-D1 - Remover do prontuario um medicamento suspenso pelo medico ($pull)
-========================================================================
+---------------------------------------------------------------------------------
+
+D1 - remover do prontuario um medicamento suspenso pelo medico ($pull)
 {
   acknowledged: true,
   insertedId: null,
@@ -459,17 +459,17 @@ D1 - Remover do prontuario um medicamento suspenso pelo medico ($pull)
   upsertedCount: 0
 }
 
-========================================================================
-D2 - Excluir dispensacoes com FALHA de um paciente depois de auditadas (deleteMany)
-========================================================================
+---------------------------------------------------------------------------------
+
+D2 - excluir dispensacoes com FALHA de um paciente depois de auditadas (deleteMany)
 {
   acknowledged: true,
   deletedCount: 1
 }
 
-========================================================================
-D3 - Desligar o paciente: apaga o prontuario e o historico dele (exclusao em cascata pela aplicacao)
-========================================================================
+---------------------------------------------------------------------------------
+
+D3 - desligar o paciente: apaga o prontuario e o historico dele (exclusao em cascata pela aplicacao)
 {
   acknowledged: true,
   deletedCount: 1
@@ -479,18 +479,15 @@ D3 - Desligar o paciente: apaga o prontuario e o historico dele (exclusao em cas
   deletedCount: 1
 }
 
-========================================================================
-D4 - Dispensador descadastrado: apaga a telemetria dele (deleteMany na serie temporal)
-========================================================================
+---------------------------------------------------------------------------------
+
+D4 - dispensador descadastrado: apaga a telemetria dele (deleteMany na serie temporal)
 {
   acknowledged: true,
   deletedCount: 3
 }
-Obs.: as demais leituras saem sozinhas apos 90 dias (expireAfterSeconds da colecao).
+OBS: as demais leituras saem sozinhas apos 90 dias (expireAfterSeconds da colecao).
 
-========================================================================
-FIM - Contagem final das colecoes
-========================================================================
- - prontuarios: 6
- - dispensacoes: 31
- - telemetria_ambiente: 288
+---------------------------------------------------------------------------------
+
+Contagem final das colecoes: 6 prontuarios, 31 dispensacoes e 288 telemetria_ambiente
