@@ -9,7 +9,7 @@ for (const nome of ['prontuarios', 'dispensacoes', 'telemetria_ambiente']) {
   if (db.getCollectionNames().includes(nome)) db.getCollection(nome).drop();
 }
 
-// 1)prontuarios: 1 documento por paciente. Junta as tabelas paciente, usuario, vinculo_dispositivo + dispositivo,
+// 1)prontuarios: 1 documento por paciente. junta as tabelas paciente, usuario, vinculo_dispositivo + dispositivo,
 // medicamento (1:N), tratamento (1:N) e abastecimento + compartimento. _id = id_paciente do PostgreSQL.
 db.createCollection('prontuarios', {
   validationLevel: 'strict',
