@@ -1,104 +1,120 @@
 # Care Sync - Sistema de Controle e Monitoramento de Medicação
 
-> Aplicação web/mobile (PWA) integrada a um dispensador inteligente (IoT) para gerenciamento de horários, monitoramento de validade e segurança na administração diária de medicamentos.
+> Aplicação web/mobile (PWA) integrada a um dispensador inteligente (ESP32) para gerenciar horários, liberar doses, confirmar a retirada e controlar o prazo de armazenamento dos medicamentos.
 
 ---
 
-### Sobre o projeto:
-Este projeto foi desenvolvido de forma integrada para as disciplinas de *Engenharia de Software* e *Banco de Dados II* no *IFRJ - Campus Niterói*, este sistema conecta uma interface web/mobile a um dispositivo IoT. O desenvolvimento engloba a estruturação da arquitetura, a modelagem e integridade dos dados e o fluxo de integração contínua entre o aplicativo e o hardware.
+### Sobre o projeto
+
+Projeto desenvolvido de forma integrada para as disciplinas de **Engenharia de Software** e **Banco de Dados II** no **IFRJ - Campus Niterói**. O sistema conecta uma interface web/mobile a um dispensador físico, englobando a arquitetura da solução, a modelagem e a integridade dos dados (relacional e NoSQL) e a comunicação entre o aplicativo e o hardware.
 
 ---
 
-### Objetivo da solução proposta:
-Fatores como acidentes e limitações decorrentes da idade podem elevar o risco do uso indevido, esquecimento ou duplicação de doses de medicamentos. O objetivo do **Care Sync** é facilitar a rotina de pessoas que administram medicações diárias — em ambientes domésticos, asilos ou hospitais — garantindo maior segurança e autonomia aos pacientes e tranquilidade aos cuidadores. 
+### Objetivo da solução
 
-A solução permite armazenar os remédios fora de suas embalagens originais sem comprometer sua integridade, controlando o tempo de permanência no dispensador (limite máximo de 7 dias). O aplicativo realiza o agendamento das doses, sincroniza a liberação de compartimentos mecânicos automatizados (ESP32), valida a retirada e o consumo por meio de um sensor de peso no recipiente de dispensação e de um sensor de detecção da ação do paciente (obs.: arquitetura de sensores sujeita a alterações conforme os testes de hardware), e dispara alertas instantâneos aos responsáveis em caso de não consumo, disponibilizando uma opção de ligação de emergência.
+Acidentes e limitações decorrentes da idade elevam o risco de esquecimento, duplicação ou uso indevido de medicamentos. O **Care Sync** facilita a rotina de quem administra medicações diárias (em casa, em asilos ou em hospitais), dando mais segurança e autonomia ao paciente e tranquilidade ao cuidador.
 
----
-
-### Estrutura do sistema (Visão Geral do Banco de Dados):
-
-O banco de dados relacional é estruturado no PostgreSQL (hospedado no Supabase) e organiza o fluxo de informações da plataforma nos seguintes domínios principais:
-
-- **Controle de Acesso e Perfis**: Gerenciamento de contas de cuidadores responsáveis, pacientes assistidos e seus respectivos níveis de permissão.
-- **Hardware e Conectividade*: Registro dos dispensadores físicos (ESP32), mapeamento de compartimentos individuais, status de operação e vínculos com os pacientes.
-- **Estoque e Insumos**: Catálogo de medicamentos, controle de abastecimento por compartimento e rastreamento de validade/tempo de armazenamento.
-- **Prescrições e Auditoria**: Regras de posologia (intervalos e janelas de tolerância), cronograma de doses e histórico detalhado das dispensações confirmadas pelos sensores.
-- **Monitoramento e Notificações**: Logs de eventos do sistema e fila de alertas para atrasos de retirada, reposição de estoque, vencimento ou falhas de hardware.
+Os remédios ficam em gavetas individuais, fora da embalagem original, e o sistema controla o tempo de permanência de cada um no dispensador (limite de **7 dias**). O aplicativo agenda as doses, manda o ESP32 abrir a gaveta no horário certo, confirma a retirada pelo sensor de presença (IR) e avisa o cuidador quando uma dose não é retirada.
 
 ---
 
-### Funcionalidades:
+### Arquitetura
 
-O sistema permite o gerenciamento completo do ecossistema de medicação, contemplando:
+```
+ App (React/PWA)  --HTTPS-->  API (FastAPI)  --SQL-->  PostgreSQL (Supabase)
+                                   |                          |
+                                   | MQTT/TLS                 | sincronização
+                                   v                          v
+ ESP32 (dispensador) <--MQTT--> Broker EMQX            MongoDB Atlas (NoSQL)
+```
 
-- Cadastrar, editar e excluir usuários, pacientes, medicamentos e tratamentos com intervalos de dosagem
-- Vincular cuidadores aos dispositivos físicos e monitorar em tempo real o status de conexão do hardware e o estoque dos compartimentos
-- Controlar o tempo de permanência dos medicamentos fora da embalagem original (alerta preventivo antes de ultrapassar 7 dias)
-- Validar a permanência e a retirada do medicamento por meio de sensor de peso no recipiente de queda e sensor de detecção de aproximação/ação do paciente (obs.: sujeito a alterações durante a fase de prototipagem)
-- Disparar notificações automáticas de confirmação de retirada ou alertas críticos de atraso aos cuidadores, além de disponibilizar acionamento de ligação de emergência
-- Consultar o histórico de adesão, alertas e dispensações realizadas
-
----
-
-### Principais tecnologias previstas:
-
-**Front-end (Aplicação Web/Mobile - PWA):**
-- React
-- JSX
-- HTML5 e CSS3
-- JavaScript
-
-**Back-end, Banco de Dados e Integração IoT:**
-- Python + FastAPI (API Back-end, pasta `backend/`)
-- PostgreSQL (Supabase)
-- MongoDB (MongoDB Atlas) para o prontuário de medicação, o histórico de dispensações e a telemetria do ambiente (APD4, ver `database/nosql/`)
-- HTTPS/JSON (comunicação com o ESP32 nesta entrega; ver `docs/contrato-esp32.md`)
-- C++ (Programação do microcontrolador ESP32)
-
-**Versionamento e Gestão:**
-- Git e GitHub (Projects, Issues e Wiki)
+- O **ESP32 nunca fala direto com o banco**: ele publica e assina tópicos no broker MQTT (EMQX Cloud), e a ponte MQTT do back-end (`backend/app/mqtt_bridge.py`) aplica as regras e grava no banco. As rotas HTTP `/esp32/...` continuam disponíveis como alternativa.
+- O dispensador é identificado pelo **MAC do ESP32**; ao ligar, ele se anuncia e aparece na lista de "dispensadores disponíveis" do app para ser cadastrado.
+- Publicação padrão: front na **Vercel**, API no **Render** (`render.yaml`), banco no **Supabase**. Também é possível usar um PC como servidor (veja abaixo).
 
 ---
 
-### Organização geral do repositório:
+### Funcionalidades
 
-O projeto está estruturado nos seguintes diretórios:
+**Aplicativo (site e celular)**
+- Cadastro e login de cuidadores, com o primeiro paciente criado no cadastro; tela de entrada centralizada no computador.
+- Página inicial com saudação, cartão **Meu dispenser** (conectado/desconectado, último contato, paciente e estado de cada gaveta) e **Agenda do dia** com a linha do tempo das doses.
+- Cadastro de medicamentos (receitas) com roda de **primeiro horário**, **frequência** (a cada 4h, 6h, 8h, 12h ou 1 vez ao dia), prévia dos horários diários e escolha automática da próxima **gaveta** livre.
+- Alerta **"Hora do Remédio"** quando a dose chega (com bip e vibração no celular), com os botões "Confirmar que tomei" e "Adiar 10 minutos".
+- **Histórico de doses em cards** agrupados por dia, com status Tomado, Tomado com atraso, Não tomado, Falha na liberação e Pendente, além de relatórios semanal e mensal.
+- Tela do **dispositivo**: status de conexão, gavetas, reabastecimento, sensor de presença, token do ESP32 e troca de dispensador.
+- Controle do prazo de **7 dias** fora da embalagem, com alerta antes de vencer.
+- Alertas de atraso, prazo, dispensador offline e falha do sensor.
+- Menu inferior no celular (Home, Histórico, Medicamentos, Configurações) e menu lateral no computador.
+- PWA instalável, com ícone próprio na aba e na tela inicial do celular.
+- Pacientes de exemplo para demonstração.
 
-- docs/ — Documentação técnica, levantamento de requisitos e regras de negócio
-- modelos/ — Diagramas de arquitetura (C4), diagrama de classes e modelo lógico do banco de dados
-- src/ — Códigos-fonte da aplicação web/mobile (componentes, páginas e serviços)
-- backend/ — API REST em FastAPI (veja `backend/README.md`)
-
-### Como rodar
-
-- API: veja `backend/README.md`.
-- Front: copie `.env.example` para `.env`, ajuste `VITE_API_URL`, depois `npm install` e `npm run dev`.
-- Publicação (Render + Vercel): `docs/deploy.md`.
-- database/ — Scripts SQL de criação, relacionamento, rotinas e manipulação do banco de dados
-- database/nosql/ — Banco NoSQL em MongoDB (APD4): criação das coleções, carga, CRUD, sincronização com o PostgreSQL e evidências (documentação em `docs/APD4-banco-nosql.md`)
-- tests/e2e/ — Testes E2E com Playwright (`npm run test:e2e`). Casos, procedimentos e relatório em `docs/testes/`
-
----
-
-### Links e acompanhamento do projeto:
-
-- **Repositório GitHub:** https://github.com/S4naju/App-Controle-de-Medicamentos
-- **Documentação Técnica (Pasta /docs):** [docs/](docs/)
-- **Wiki (Documentação e Planejamento):** https://github.com/S4naju/App-Controle-de-Medicamentos/wiki
-- **Quadro Kanban (Gestão de Tarefas):** https://github.com/users/S4naju/projects/8/views/1
+**Dispensador (ESP32, protótipo 4.0)**
+- 2 gavetas acionadas por servos, sensor de presença IR, 2 botões, LEDs de espera e de notificação e buzzer.
+- Abre a gaveta quando o app manda a dose, avisa com LED e buzzer e confirma a retirada pelo sensor IR.
+- Comunicação por MQTT com TLS (EMQX Cloud).
 
 ---
 
-### Observações:
+### Tecnologias
 
-Este projeto representa o desenvolvimento do MVP (Produto Mínimo Viável) da solução *Care Sync*, integrando engenharia de software, banco de dados e automação com microcontrolador (ESP32) para promover autonomia aos pacientes e segurança aos cuidadores.
-
-O desenvolvimento está sendo realizado de forma colaborativa pela equipe *Care Sync Team*, composta por estudantes da Graduação em Engenharia de Computação e do Curso Técnico.
+| Parte | Tecnologias |
+|---|---|
+| Front-end | React 18, Vite 5, JavaScript/JSX, CSS, Material Symbols, PWA (manifest + service worker) |
+| Back-end | Python 3.12, FastAPI, Uvicorn, pytest |
+| Banco relacional | PostgreSQL no Supabase (tabelas, perfis, políticas RLS, procedures e regras de negócio) |
+| Banco NoSQL | MongoDB (Atlas): prontuários, dispensações e telemetria, sincronizados com o PostgreSQL |
+| IoT | ESP32 em C++ (Arduino), MQTT com TLS no EMQX Cloud (PubSubClient, ArduinoJson, ESP32Servo) |
+| Testes | Playwright (E2E, desktop e celular) e pytest (back-end) |
+| Publicação | Vercel (front), Render (API), Supabase (banco) |
+| Gestão | Git, GitHub (Projects, Issues e Wiki) |
 
 ---
 
-### Integrantes da equipe (Care Sync Team):
+### Organização do repositório
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/app/` | Aplicação React: telas (`telas/`), alerta de remédio, agenda do dia, cadastro de receitas e cliente da API (`api.js`) |
+| `public/` | Ícones, `manifest.webmanifest` e `sw.js` do PWA |
+| `backend/` | API REST em FastAPI e ponte MQTT (veja [`backend/README.md`](backend/README.md)) |
+| `database/` | Scripts SQL: criação das tabelas, dados, perfis, políticas de segurança, regras de negócio e migração para MAC |
+| `database/nosql/` | Banco NoSQL em MongoDB: coleções, carga, CRUD, sincronização e evidências (veja [`database/nosql/README.md`](database/nosql/README.md)) |
+| `firmware/care_sync_esp32/` | Firmware do ESP32 (`config.example.h` como modelo do `config.h`) |
+| `tests/e2e/` | Testes E2E com Playwright (veja [`tests/e2e/README.md`](tests/e2e/README.md)) |
+| `docs/` | Documentação de Engenharia de Software e de BD II (PDF) |
+| `docs/testes/` | Casos de teste, relatório de execução, testes unitários e evidências |
+| `models/` | Diagramas da arquitetura e do modelo de dados |
+
+---
+
+### Documentação
+
+- [Wiki do projeto](https://github.com/S4naju/App-Controle-de-Medicamentos/wiki)
+- [Wiki: Testes](https://github.com/S4naju/App-Controle-de-Medicamentos/wiki/Testes)
+- [Wiki: Dívidas Técnicas](https://github.com/S4naju/App-Controle-de-Medicamentos/wiki/D%C3%ADvidas-T%C3%A9cnicas)
+- [Testes: casos, procedimentos, relatório e evidências](docs/testes/)
+- [Testes E2E com Playwright](tests/e2e/README.md)
+- [Banco NoSQL (MongoDB)](database/nosql/README.md)
+- [API: variáveis de ambiente e rotas](backend/README.md)
+
+---
+
+### Links do projeto
+
+- **Repositório:** https://github.com/S4naju/App-Controle-de-Medicamentos
+- **Wiki:** https://github.com/S4naju/App-Controle-de-Medicamentos/wiki
+- **Quadro Kanban:** https://github.com/users/S4naju/projects/8/views/1
+
+---
+
+### Observações
+
+Este repositório é o MVP do **Care Sync**, integrando engenharia de software, banco de dados e automação com ESP32. O desenvolvimento é colaborativo, feito pela equipe *Care Sync Team*, formada por estudantes da Graduação em Engenharia de Computação e do Curso Técnico.
+
+---
+
+### Integrantes da equipe (Care Sync Team)
 
 *Graduação:*
 - Ana Julia Sampaio
@@ -110,5 +126,5 @@ O desenvolvimento está sendo realizado de forma colaborativa pela equipe *Care 
 - Michel Campos
 - Murilo Ribeiro
 
-Disciplinas: **Engenharia de Software** e **Banco de Dados II** 
+Disciplinas: **Engenharia de Software** e **Banco de Dados II**
 Instituto Federal do Rio de Janeiro – **Campus Niterói**
