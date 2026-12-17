@@ -181,26 +181,3 @@ só o selo diferencia as duas situações.
 | HU04 (RN03) | Consulta do histórico | CT27, CT28, CT29 | PT07 | F05-historico-alertas.spec.js | Aprovado |
 | RF07 | Alerta crítico de atraso | CT30, CT31 | PT07 | F05-historico-alertas.spec.js | Aprovado |
 | HU06, HU08, RN | Limites exatos no backend | UT (29 casos) | — | backend/tests/test_valores_limite.py | Aprovado |
-
-## 8. Testes unitários (opcional)
-
-`backend/tests/test_valores_limite.py` (pytest) testa no código real do backend os limites exatos que a interface não
-alcança com precisão: prazo de 7 dias no segundo exato (falta 1 dia + 1 s → OK; 1 dia → ATENÇÃO; 0 → VENCIDO),
-dispensador offline após 5 min, senha 7/8/72/73, comprimidos por dose 0/1/20/21, intervalo 0/1/10080/10081 min,
-quantidade abastecida 0/1/1000/1001, gavetas 0/1/32/33 e senha de vínculo 5/6. Junto com os testes que já existiam,
-são 73 testes unitários, todos aprovados.
-
-## 9. Como executar
-
-```bash
-npm install
-npx playwright install chromium   # só na primeira vez
-npm run test:e2e                  # roda os testes (desktop e celular)
-npm run test:e2e:relatorio        # atualiza docs/testes/relatorio-execucao.md e as evidências
-npx playwright show-report tests/e2e/relatorio-html   # abre o relatório HTML
-
-cd backend && pytest              # testes unitários
-```
-
-Para ver o navegador durante os testes: `npm run test:e2e -- --headed`. Para gravar um teste novo clicando na tela:
-`npx playwright codegen http://localhost:5173` (com o front rodando).

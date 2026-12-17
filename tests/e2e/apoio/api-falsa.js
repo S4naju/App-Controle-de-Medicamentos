@@ -1,5 +1,5 @@
-// API falsa (dublê de teste) do backend Care Sync.
-//
+// API falsa (dublê de teste) do backend Care Sync
+
 // O backend real depende do Supabase (Auth + Postgres com RLS). Para que os testes E2E rodem
 // em qualquer máquina e sempre com os mesmos dados, o Playwright intercepta as chamadas do
 // front para http://localhost:8000 e responde com esta API em memória. Ela segue o contrato
