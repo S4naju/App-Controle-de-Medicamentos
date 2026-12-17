@@ -20,17 +20,35 @@ Os remédios ficam em gavetas individuais, fora da embalagem original, e o siste
 
 ### Arquitetura
 
-```
- App (React/PWA)  --HTTPS-->  API (FastAPI)  --SQL-->  PostgreSQL (Supabase)
-                                   |                          |
-                                   | MQTT/TLS                 | sincronização
-                                   v                          v
- ESP32 (dispensador) <--MQTT--> Broker EMQX            MongoDB Atlas (NoSQL)
+```mermaid
+flowchart LR
+    APP["📱 App<br/>React (PWA)"] -- HTTPS --> API["⚙️ API<br/>FastAPI"]
+    API -- SQL --> PG[("PostgreSQL<br/>Supabase")]
+    PG -. sincroniza .-> MONGO[("MongoDB<br/>Atlas")]
+    API <-- MQTT --> BROKER{{"Broker<br/>EMQX"}}
+    BROKER <-- MQTT --> ESP["💊 ESP32<br/>dispensador"]
 ```
 
-- O **ESP32 nunca fala direto com o banco**: ele publica e assina tópicos no broker MQTT (EMQX Cloud), e a ponte MQTT do back-end (`backend/app/mqtt_bridge.py`) aplica as regras e grava no banco. As rotas HTTP `/esp32/...` continuam disponíveis como alternativa.
-- O dispensador é identificado pelo **MAC do ESP32**; ao ligar, ele se anuncia e aparece na lista de "dispensadores disponíveis" do app para ser cadastrado.
-- Publicação padrão: front na **Vercel**, API no **Render** (`render.yaml`), banco no **Supabase**. Também é possível usar um PC como servidor (veja abaixo).
+- O **app** fala só com a **API**, que concentra as regras (doses, prazo de 7 dias, alertas).
+- O **ESP32** não acessa o banco: troca mensagens com a API pelo broker MQTT e é identificado pelo seu MAC.
+- O **PostgreSQL** é a base principal; o **MongoDB** guarda uma cópia em documentos (prontuário, histórico e telemetria).
+
+---
+
+### Telas
+
+Coloque os prints em `docs/prints/` com os nomes abaixo (ou troque o caminho na tabela).
+
+| Tela | Computador | Celular |
+|---|---|---|
+| Login e cadastro | <img src="docs/prints/login-web.png" width="420"> | <img src="docs/prints/login-celular.png" width="200"> |
+| Início (Meu dispenser e Agenda do dia) | <img src="docs/prints/inicio-web.png" width="420"> | <img src="docs/prints/inicio-celular.png" width="200"> |
+| Cadastro de medicamento | <img src="docs/prints/cadastro-web.png" width="420"> | <img src="docs/prints/cadastro-celular.png" width="200"> |
+| Alerta "Hora do Remédio" | <img src="docs/prints/alerta-web.png" width="420"> | <img src="docs/prints/alerta-celular.png" width="200"> |
+| Histórico de doses | <img src="docs/prints/historico-web.png" width="420"> | <img src="docs/prints/historico-celular.png" width="200"> |
+| Dispositivo | <img src="docs/prints/dispositivo-web.png" width="420"> | <img src="docs/prints/dispositivo-celular.png" width="200"> |
+| Configurações | - | <img src="docs/prints/configuracoes-celular.png" width="200"> |
+| Dispensador físico (ESP32) | <img src="docs/prints/dispensador.jpg" width="420"> | - |
 
 ---
 
