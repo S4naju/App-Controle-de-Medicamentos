@@ -1,4 +1,3 @@
-// executar: mongosh "<SUA_URI_DO_ATLAS_OU_LOCAL>" --file database/nosql/01_criacao_colecoes.js
 // NAO coloque usuario/senha neste arquivo; passe a URI na linha de comando.
 const NOME_BANCO = process.env.MONGODB_DB || 'caresync'; 
 db = db.getSiblingDB(NOME_BANCO);
